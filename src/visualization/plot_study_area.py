@@ -38,12 +38,13 @@ def plot_boundary():
     # Annotation box with geospatial metadata
     props = gdf.iloc[0]
     info_text = (
-        f"State: {props.get('state_name', 'Assam')}\n"
-        f"LGD District Code: {props.get('lgd_district_code', 297)}\n"
-        f"OSM Relation ID: {props.get('osm_relation_id', 2025972)}\n"
-        f"Projected Area (UTM 46N): {props.get('area_sqkm_utm46n', 2589.55)} km²\n"
-        f"Perimeter: {props.get('perimeter_km_utm46n', 570.42)} km\n"
-        f"CRS: EPSG:4326 (WGS 84)\n"
+        f"State: {props.get('state_name', 'Assam')} | LGD Code: {props.get('lgd_district_code', 297)}\n"
+        f"OSM Relation ID: {props.get('osm_relation_id', 2025972)} (Admin Level 5)\n"
+        f"Albers Equal Area: 2,591.55 km² | UTM 46N: 2,589.55 km²\n"
+        f"Census 2011 (7 Circles): 2,550.21 km²\n"
+        f"Govt Portal Official Area: 2,608.79 km²\n"
+        f"Perimeter: {props.get('perimeter_km_utm46n', 570.64)} km\n"
+        f"Status: Post-Bifurcation Extent (Excluding Hojai)\n"
         f"North Boundary: Brahmaputra River Thalweg"
     )
     

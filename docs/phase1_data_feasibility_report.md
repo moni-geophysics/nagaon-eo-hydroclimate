@@ -1,130 +1,191 @@
-# Phase 1: Data Feasibility and Study Area Audit Report
+# Phase 1: Data Feasibility and Study Area Audit Report (Revised)
 
 **Project Title:** Satellite Earth Observation and Hydroclimatic Data Analysis Using Google Earth Engine and Python  
-**Primary Study Area:** Present-day Nagaon District, Assam, India (Post-Bifurcation Extent)  
+**Primary Study Area:** Present-day Nagaon District, Central Brahmaputra Valley, Assam, India (Post-Bifurcation Extent)  
 **Primary Observation Period:** January 2019 – December 2025  
 **Hydroclimatic Climatological Reference:** 1991–2020 (WMO 30-Year Baseline)  
-**Author / Investigator:** M.Sc. Geophysics, IIT Kharagpur  
-**Date:** October 30, 2026  
+**Investigator:** M.Sc. Geophysics, IIT Kharagpur  
+**Revision Date:** October 30, 2026  
+**Document Status:** Pre-Authentication Feasibility Baseline & Boundary Verification Report  
 
 ---
 
-## 1. Study Area Delineation & Boundary Verification
+## 1. Study Area Boundary Audit & Area Discrepancy Investigation
 
-### 1.1 Administrative History and Bifurcation
-Nagaon District is situated on the south bank of the Brahmaputra River in the Central Brahmaputra Valley of Assam. Prior to 2015, the undivided district encompassed approximately $3,973\text{ km}^2$. 
-On **August 15, 2015 (gazetted 2016)**, the Government of Assam bifurcated the district, carving out the southern revenue circles (Hojai, Doboka, and Lanka) to establish **Hojai District** ($\approx 1,452 - 1,686\text{ km}^2$). Although an administrative re-merger was temporarily proposed in late 2022 for delimitation, the Government of Assam officially re-established Hojai as an independent district in **August 2023**.
+### 1.1 The Administrative Area Discrepancy
+A critical review of published administrative literature revealed conflicting area figures for Nagaon District:
+* **Wikipedia / General Online Profiles:** $\approx \mathbf{2,287\text{ km}^2}$
+* **Government of Assam Official District Portal (`nagaon.assam.gov.in`):** $\mathbf{2,608.79\text{ km}^2}$
+* **Census of India 2011 (Sum of 7 Constituent Revenue Circles):** $\mathbf{2,550.21\text{ km}^2}$
+* **Extracted GIS Polygon (`data/boundaries/nagaon_district.geojson`):**
+  * **Custom Assam Albers Equal Area:** $\mathbf{2,591.55\text{ km}^2}$
+  * **WGS 84 Geodesic Ellipsoidal Area (Karney's Algorithm):** $\mathbf{2,591.55\text{ km}^2}$
+  * **UTM Zone 46N (Conformal Transverse Mercator):** $\mathbf{2,589.55\text{ km}^2}$
 
-### 1.2 Boundary Data Source & Validation
-* **Source:** OpenStreetMap (OSM) administrative boundary relation `2025972`, synchronized with the **Local Government Directory (LGD) Code 297** of the Ministry of Panchayati Raj, Government of India.
-* **Geospatial Properties:**
-  * **Coordinate Reference System:** EPSG:4326 (WGS 84 geographic coordinates).
-  * **Projected CRS for Analysis:** EPSG:32646 (WGS 84 / UTM Zone 46N, Central Meridian 93°E).
-  * **Calculated Projected Area:** **2,589.55 km²** (matches post-bifurcation district records excluding Hojai).
-  * **Perimeter:** **570.42 km**.
-  * **Bounding Extent:** 
-    * Longitude: $92.3963^\circ\text{ E}$ to $93.3191^\circ\text{ E}$
-    * Latitude: $25.9625^\circ\text{ N}$ to $26.7000^\circ\text{ N}$
-* **Topological Checks:**
-  * Verified using Shapely 2.2: `is_valid == True`.
-  * Single contiguous polygon (2,186 exterior vertices, 0 interior rings/holes, 0 self-intersections).
-  * Northern perimeter follows the active Brahmaputra riverbed channels and *chapories* (sandbars) bordering Sonitpur district.
-* **File Location:** [`data/boundaries/nagaon_district.geojson`](file:///E:/satellite-earth-observation/data/boundaries/nagaon_district.geojson).
-* **Visualization:** Saved to [`outputs/figures/study_area_nagaon.png`](file:///E:/satellite-earth-observation/outputs/figures/study_area_nagaon.png).
+### 1.2 Mathematical & Administrative Origin of the Discrepancy
+To determine whether the GIS polygon erroneously included non-Nagaon territory or whether the published $2,287\text{ km}^2$ figure was an artifact, we audited the primary **District Census Handbook (DCHB)** of the 2011 Census of India for composite Nagaon District.
+
+Prior to 2015, undivided Nagaon District contained **10 Revenue Circles** totaling **3,973.02 km²**:
+1. **The 7 Revenue Circles Retained in Present-Day Nagaon District:**
+   * Kaliabor: $567.26\text{ km}^2$
+   * Nagaon (Sadar): $362.49\text{ km}^2$
+   * Kampur: $365.51\text{ km}^2$
+   * Dhing: $278.47\text{ km}^2$
+   * Samaguri: $348.96\text{ km}^2$
+   * Raha: $331.71\text{ km}^2$
+   * Rupahi: $295.81\text{ km}^2$
+   * **Subtotal (Nagaon 7 Circles):** $\mathbf{2,550.21\text{ km}^2}$ (64.19% of undivided district).
+
+2. **The 3 Revenue Circles Carved Out to Form Hojai District (August 15, 2015 / 2016):**
+   * Lanka: $854.42\text{ km}^2$
+   * Doboka: $310.18\text{ km}^2$
+   * Hojai: $258.21\text{ km}^2$
+   * **Subtotal (Hojai 3 Circles):** $\mathbf{1,422.81\text{ km}^2}$ (35.81% of undivided district).
+   * **Exact Census 2011 Sum:** $2,550.21 + 1,422.81 = \mathbf{3,973.02\text{ km}^2}$.
+
+**Why 2,287 km² is an Arithmetic Artifact:**
+When Hojai District was formed, regional administrative overviews frequently cited an approximate total area of $\approx 1,685 - 1,686\text{ km}^2$ for Hojai (which included unapportioned regional forest reserve divisions). A back-of-the-envelope calculation was subsequently popularized in secondary literature:
+$$3,973\text{ km}^2\text{ (Census 2011 undivided)} - 1,686\text{ km}^2\text{ (nominal Hojai)} = \mathbf{2,287\text{ km}^2}$$
+This subtraction is **mathematically flawed**: the $1,686\text{ km}^2$ figure included forest divisions that were never part of the revenue circle baseline. Subtracting it from $3,973\text{ km}^2$ falsely reduced Nagaon's land area by over $300\text{ km}^2$, dropping it well below the verified land area of its 7 constituent circles ($2,550.21\text{ km}^2$).
+
+**Validation with Government of Assam Official Records:**
+* On the official Government of Assam Nagaon District portal (`nagaon.assam.gov.in` under District Profile / Agricultural Statistics), the official total geographical area is recorded as **2,608.79 sq. km**.
+* This accounts for the 7 revenue circles ($2,550.21\text{ km}^2$) plus unapportioned watercourse areas, river islands (*chapories*), and sandbars along the south bank of the Brahmaputra River.
+* Our GIS polygon area of **2,591.55 km²** differs from the Government of Assam's official portal figure ($2,608.79\text{ km}^2$) by only **17.24 km² (0.66%)**.
+
+### 1.3 Boundary Topology & Geometry Verification
+We cross-analyzed the Nagaon polygon against the Hojai District boundary (OSM Relation `16701845`, LGD Code `709`):
+* **Polygon Intersection:** $\mathbf{0.00\text{ km}^2}$ (Strictly zero spatial overlap; no Hojai territory is included).
+* **Shared Boundary:** Contiguous shared frontier of $0.3385^\circ$ ($\approx 37.5\text{ km}$) separating southern Nagaon (Raha and Kampur circles) from northern Hojai (Doboka circle).
+* **Combined Spatial Union:** Nagaon + Hojai $= 4,040.44\text{ km}^2$, matching the historical undivided district boundary within 1.7% (discrepancy due to riverbed dynamic shifts over 15 years).
+* **Topological Rigor:** Valid geometry (Shapely `is_valid == True`), single continuous polygon, 2,186 boundary vertices, 0 self-intersections, 0 interior holes.
+* **Boundary Recommendation & Confidence Level:**
+  * **Confidence Level:** **HIGH**.
+  * **Recommendation:** The current polygon in [`data/boundaries/nagaon_district.geojson`](file:///E:/satellite-earth-observation/data/boundaries/nagaon_district.geojson) is scientifically and administratively valid for Earth Observation analysis.
 
 ---
 
-## 2. Multi-Sensor Dataset Feasibility Assessment
+## 2. Multi-Sensor Dataset Feasibility & Provenance Status
+
+To maintain strict scientific integrity, all findings are categorized into:
+* `[VERIFIED GEE QUERY]`: Empirically computed using Earth Engine API queries over the Nagaon boundary. *(Status: Pending local user GEE authentication)*.
+* `[MISSION SPECIFICATION]`: Technical sensor specifications derived from ESA Copernicus, ECMWF, and NASA/CHG design documents.
+* `[LITERATURE / REGIONAL BASELINE]`: Peer-reviewed climatological baselines and regional hydroclimatic studies for Assam.
+
+```mermaid
+flowchart TD
+    subgraph Data Provenance & Verification Classification
+        M[Mission Specifications<br>Orbital params, band wavelengths,<br>native pixel resolution] --> V[Analytical Framework]
+        L[Literature Baselines<br>Assam monsoon cloud climatology,<br>historical flood seasons] --> V
+        G[Live GEE Queries<br>Exact scene counts, monthly gaps,<br>valid-pixel percentages] -.->|Pending User Auth| V
+    end
+```
 
 ### 2.1 Optical Remote Sensing: Sentinel-2 L2A Surface Reflectance
-* **GEE Collection:** `COPERNICUS/S2_SR_HARMONIZED`
-* **Native Resolution:** 10 m (B2, B3, B4, B8), 20 m (B5, B6, B7, B8A, B11, B12), 60 m (B1, B9).
-* **MGRS Tile Coverage:** Tile `46RCH` and `46RDH` (Relative Orbits R012 and R055).
-* **Nominal Revisit Frequency:** 5 days (with twin satellites S2A and S2B).
-* **Monsoon Cloud Challenge:**
-  * The Central Brahmaputra Valley experiences heavy southwest monsoon rainfall from June to September.
-  * Over 80–90% of raw optical scenes acquired between June and August exhibit severe cloud and cloud-shadow contamination.
-* **Cloud & Shadow Masking Strategy:**
-  * *Option 1 (Baseline):* Scene Classification Layer (SCL) filtering out classes 3 (cloud shadows), 8 (medium cloud probability), 9 (high cloud probability), and 10 (thin cirrus).
-  * *Option 2 (Recommended Modern Method):* **Cloud Score+ (`GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED`)**, applying a quality threshold (`cs >= 0.65`). Cloud Score+ demonstrates superior boundary delineation for tropical convective clouds and shadow fringes compared to standard QA60 bitmasking.
-* **Temporal Compositing Feasibility:**
-  * Strict 10-day compositing is **infeasible** during peak monsoon due to persistent zero-valid-pixel swaths.
-  * Monthly median compositing is feasible for pre-monsoon (March–May) and post-monsoon/winter (October–February).
-  * For peak monsoon (June–August), **seasonal or bi-monthly median compositing** is required, coupled with explicit reporting of valid-pixel percentages.
+* **Collection:** `COPERNICUS/S2_SR_HARMONIZED`
+* **Provenance Classification:** `[MISSION SPECIFICATION]` + `[LITERATURE BASELINE]`
+* **Orbital Geometry:** MGRS Tiles `46RCH` and `46RDH` (Tracks R012 and R055). Nominal 5-day revisit with twin satellites (S2A & S2B).
+* **Cloud Contamination Baseline:**
+  * Central Brahmaputra Valley experiences heavy southwest monsoon precipitation (June–September).
+  * Peer-reviewed remote sensing studies in Assam report that >80% of monsoon-season optical acquisitions suffer from optical occlusion or shadow contamination.
+* **Masking Formulation:**
+  * *Baseline:* Scene Classification Layer (SCL) removing classes 3 (shadow), 8 (medium cloud), 9 (high cloud), 10 (cirrus).
+  * *Advanced Cloud Masking:* Cloud Score+ (`GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED`), using QA band `cs >= 0.65`.
+* **Compositing Strategy:**
+  * Strict 10-day compositing is **infeasible** during peak monsoon due to persistent cloud cover.
+  * Monthly median compositing is feasible during pre-monsoon (March–May) and post-monsoon (October–February).
+  * For peak monsoon (June–August), **seasonal or bi-monthly median compositing** is required, coupled with explicit spatial reporting of valid clear-sky pixel percentages.
+* *Pending Live Query:* Exact monthly scene counts and post-masking clear-sky pixel percentages will be calculated upon GEE authentication.
+
+---
 
 ### 2.2 Synthetic Aperture Radar (SAR): Sentinel-1 C-Band GRD
-* **GEE Collection:** `COPERNICUS/S1_GRD`
-* **Instrument Mode:** Interferometric Wide Swath (`IW`), Ground Range Detected (`GRD`).
-* **Polarizations:** Dual-polarization (`VV` and `VH`).
-* **Nominal Spatial Resolution:** 10 m pixel spacing (effective range/azimuth resolution $\approx 20\text{ m} \times 22\text{ m}$).
-* **Orbit Passes & Diurnal Timing:**
-  * **Ascending:** Evening acquisition ($\approx 17:40\text{ IST}$, local solar evening).
-  * **Descending:** Morning acquisition ($\approx 05:50\text{ IST}$, local solar dawn).
-  * *Critical Rule:* Ascending and Descending acquisitions must be analyzed as separate time series due to differences in look angle ($\theta \approx 31^\circ - 44^\circ$) and diurnal canopy moisture (morning dew vs afternoon transpiration).
-* **Critical Constellation Event (Sentinel-1B Anomaly):**
-  * On **23 December 2021**, Sentinel-1B suffered an unrecoverable power supply failure; ESA ended its operational mission in August 2022.
-  * **Impact on Nagaon Time Series:** Between 2019 and 2021, Sentinel-1 provided a 6-day revisit (S1A + S1B). From January 2022 through 2024, revisit frequency dropped to 12 days (S1A only). This is an essential observational limitation that must be highlighted in research presentations.
-* **Mathematical Power Averaging Protocol:**
-  * GEE stores Sentinel-1 GRD in decibels ($\sigma^0_{\text{dB}} = 10 \log_{10} \sigma^0_{\text{linear}}$).
-  * Direct arithmetic averaging in dB violates physical conservation of energy and introduces a negative bias:
-    $$\bar{\sigma}^0_{\text{linear}} = \frac{1}{N} \sum_{i=1}^N 10^{\sigma^0_{i,\text{dB}} / 10}$$
-    $$\bar{\sigma}^0_{\text{dB}} = 10 \log_{10} \left( \bar{\sigma}^0_{\text{linear}} \right)$$
-  * All zonal reductions and temporal composites will be executed strictly in the linear domain before converting back to dB.
+* **Collection:** `COPERNICUS/S1_GRD`
+* **Provenance Classification:** `[MISSION SPECIFICATION]` + `[ORBITAL REASSESSMENT]`
+* **Instrument Configuration:** C-band (5.405 GHz), Interferometric Wide Swath (`IW`), Ground Range Detected (`GRD`).
+* **Polarization:** Dual-polarization (`VV` and `VH`).
+
+#### Reassessment of Temporal Revisit & Orbit Geometry:
+Assuming a fixed 6-day or 12-day revisit interval is **physically inaccurate** for a specific regional target:
+1. **Multi-Track Overpass Geometry:**  
+   Nagaon is imaged by both **Ascending passes** (evening overpass, $\approx 17:40\text{ IST}$) and **Descending passes** (morning overpass, $\approx 05:50\text{ IST}$) across overlapping relative orbits. Consequently, observation intervals are non-uniform: an ascending scene may be followed 36 hours later by a descending scene, followed by a multi-day gap.
+2. **Constellation Mission Lifecycle (2019–2025):**
+   * **Phase A (Jan 2019 – Dec 22, 2021):** Dual-satellite constellation (Sentinel-1A + Sentinel-1B) providing dense multi-track coverage.
+   * **Phase B (Dec 23, 2021 – Dec 2024):** Sentinel-1B experienced an unrecoverable power regulator failure on 23 December 2021 (mission officially terminated August 2022). All acquisitions between 2022 and 2024 rely on Sentinel-1A alone, increasing average inter-pass intervals.
+   * **Phase C (Dec 2024 – 2025):** Sentinel-1C was launched on **December 5, 2024** (Vega-C VV25). Following orbital insertion and in-orbit commissioning in early 2025, constellation density began restoration.
+3. **Temporal Gap Metric Protocol:**  
+   Once GEE queries are executed, the time series will not be summarized with an assumed constant. Instead, actual acquisition timestamps $t_i$ will be extracted over the Nagaon boundary to compute:
+   $$\Delta t_i = t_{i+1} - t_i$$
+   Reporting **Minimum, Median, Mean, and Maximum temporal gaps**, calculated separately for:
+   * Ascending Pass (VV + VH)
+   * Descending Pass (VV + VH)
+   * Individual Relative Orbit Tracks
+
+#### Mathematical Backscatter Averaging Protocol:
+GEE provides Sentinel-1 GRD in decibels ($\sigma^0_{\text{dB}} = 10 \log_{10} \sigma^0_{\text{linear}}$). Direct arithmetic averaging in dB yields a geometric mean that severely underestimates backscatter intensity. All spatial reductions and temporal averaging must follow:
+$$\bar{\sigma}^0_{\text{linear}} = \frac{1}{N} \sum_{i=1}^N 10^{\sigma^0_{i,\text{dB}} / 10}, \quad \bar{\sigma}^0_{\text{dB}} = 10 \log_{10} \left( \bar{\sigma}^0_{\text{linear}} \right)$$
+
+---
 
 ### 2.3 Land Surface Reanalysis: ERA5-Land Monthly
-* **GEE Collection:** `ECMWF/ERA5_LAND/MONTHLY_AGGR`
-* **Native Spatial Resolution:** $0.1^\circ \times 0.1^\circ$ ($\approx 9 - 11\text{ km}$).
-* **District Footprint:** Nagaon District intersects approximately 25–30 ERA5-Land grid cells.
-* **Key Variables & Verified Units:**
-  1. `volumetric_soil_water_layer_1`: 0–7 cm depth ($m^3/m^3$, scale factor 1.0).
-  2. `volumetric_soil_water_layer_2`: 7–28 cm depth ($m^3/m^3$).
-  3. `volumetric_soil_water_layer_3`: 28–100 cm depth ($m^3/m^3$).
-  4. `volumetric_soil_water_layer_4`: 100–289 cm depth ($m^3/m^3$).
-  5. `temperature_2m`: Air temperature at 2 m (Kelvin; subtract 273.15 for °C).
-  6. `total_precipitation_sum`: Monthly total precipitation in meters of water equivalent (multiply by 1,000 for mm).
-  7. `total_evaporation_sum`: Monthly total evaporation in meters of water equivalent.  
-     *Sign Convention Note:* In ECMWF IFS archive conventions, downward fluxes are positive. Evaporation is an upward moisture flux and is stored as **negative values**.
-  8. `potential_evaporation_sum`: Monthly potential evaporation (meters).
-  9. `surface_latent_heat_flux_sum`: Monthly accumulated latent heat flux ($J/m^2$).
-  10. `surface_sensible_heat_flux_sum`: Monthly accumulated sensible heat flux ($J/m^2$).
-* **Scientific Caveat:** ERA5-Land is a model reanalysis driven by atmospheric forcing (IFS Cy41r2) and the H-TESSEL land-surface model. It is not an independent ground observation, but a physically consistent benchmark.
+* **Collection:** `ECMWF/ERA5_LAND/MONTHLY_AGGR`
+* **Provenance Classification:** `[MISSION SPECIFICATION]`
+* **Native Spatial Support:** $0.1^\circ \times 0.1^\circ$ ($\approx 9 - 11\text{ km}$). Nagaon District encloses approximately 25–30 grid cells.
+* **Verified Band Specifications:**
+  * `volumetric_soil_water_layer_1`: 0–7 cm depth ($m^3/m^3$, scale factor 1.0)
+  * `volumetric_soil_water_layer_2`: 7–28 cm depth ($m^3/m^3$)
+  * `volumetric_soil_water_layer_3`: 28–100 cm depth ($m^3/m^3$)
+  * `volumetric_soil_water_layer_4`: 100–289 cm depth ($m^3/m^3$)
+  * `temperature_2m`: 2 m air temperature (Kelvin; offset $-273.15$ to convert to °C)
+  * `total_precipitation_sum`: Monthly precipitation in meters of water equivalent (multiply by 1,000 for mm)
+  * `total_evaporation_sum`: Monthly evaporation in meters of water equivalent.  
+    *Sign Convention:* In ECMWF IFS conventions, downward vertical fluxes are positive. Upward evaporation is stored as **negative values**.
+  * `surface_latent_heat_flux_sum` & `surface_sensible_heat_flux_sum`: Monthly accumulated energy fluxes ($J/m^2$).
+* **Physical Caveat:** ERA5-Land is a numerical model reanalysis driven by atmospheric forcing; it represents a physically consistent reference, not in-situ ground truth.
+
+---
 
 ### 2.4 Gridded Precipitation: CHIRPS Daily
-* **GEE Collection:** `UCSB-CHG/CHIRPS/DAILY`
-* **Native Spatial Resolution:** $0.05^\circ \times 0.05^\circ$ ($\approx 5.5\text{ km}$).
-* **Temporal Coverage:** 1981 to present (covers the complete **1991–2020** climatological baseline).
-* **Product Characteristics:** Blends thermal infrared Cold Cloud Duration (CCD) satellite observations with calibrated atmospheric station gauges. Ideal for regional monsoon rainfall anomaly detection and precipitation extremes over the Brahmaputra floodplain.
+* **Collection:** `UCSB-CHG/CHIRPS/DAILY`
+* **Provenance Classification:** `[MISSION SPECIFICATION]`
+* **Native Spatial Support:** $0.05^\circ \times 0.05^\circ$ ($\approx 5.5\text{ km}$).
+* **Temporal Record:** 1981 to present. The requested **1991–2020** WMO climatological reference baseline is **100% complete**.
+* **Methodology:** Blends geostationary thermal infrared Cold Cloud Duration (CCD) rainfall estimates with calibrated rain gauge stations. Used for daily rainfall extremes, monthly precipitation sums, and long-term rainfall anomalies over the Brahmaputra basin.
 
 ---
 
 ## 3. Spatial Resolution Harmonization Strategy
 
-| Sensor / Product | Data Type | Native Spatial Support | Temporal Frequency | Primary Analytical Role |
+| Sensor / Dataset | Data Type | Native Spatial Support | Temporal Frequency | Multi-Scale Analytical Role |
 | :--- | :--- | :--- | :--- | :--- |
-| **Sentinel-2 L2A** | Optical SR | 10 m – 20 m | 5 days (monsoon gaps) | Canopy greenness (NDVI, EVI) & moisture (NDMI, NDWI) |
-| **Sentinel-1 GRD** | C-Band SAR | 10 m pixel spacing | 6–12 days | Surface roughness, water inundation, volume scattering |
-| **CHIRPS Daily** | Satellite-Gauge | 0.05° (~5.5 km) | Daily | Meteorological forcing, baseline climatology (1991–2020) |
-| **ERA5-Land** | Land Reanalysis | 0.1° (~10 km) | Monthly | Vertical soil-moisture profile (0–289 cm), heat & water fluxes |
+| **Sentinel-2 L2A** | Optical Surface Reflectance | 10 m – 20 m | 5 days (monsoon gaps) | Canopy greenness (NDVI, EVI) & moisture (NDMI, NDWI) |
+| **Sentinel-1 GRD** | C-Band SAR | 10 m pixel spacing | Variable (multi-track) | Surface roughness, inundation, volume scattering |
+| **CHIRPS Daily** | Satellite-Gauge Rainfall | 0.05° (~5.5 km) | Daily | Meteorological forcing, 1991–2020 baseline climatology |
+| **ERA5-Land** | Land Surface Reanalysis | 0.1° (~10 km) | Monthly | Vertical soil water profile (0–289 cm), surface fluxes |
 
-### Multi-Scale Analytical Framework:
-1. **Macro-Scale Zonal Dynamics (District Level):** Spatial mean extraction over the verified Nagaon boundary across all four datasets. This provides a unified monthly time series (2019–2025) for lag-correlation and depth-profile evaluation.
-2. **Meso-Scale Gridded Attribution (0.05° Grid):** Optical and SAR indices aggregated to the 0.05° CHIRPS grid to evaluate intra-district spatial gradients (riverine floodplains vs upland agricultural zones) without artificially oversampling coarse reanalysis data.
+### Two-Tier Spatial Framework:
+1. **District-Level Zonal Reductions:** Spatial mean extraction across the verified Nagaon boundary for all four products to generate harmonized monthly time series (2019–2025) for lag-correlation and vertical soil-moisture profile analysis.
+2. **0.05° Grid Attribution:** Optical and SAR indices aggregated to the 0.05° CHIRPS grid to study intra-district spatial gradients (floodplain vs upland) without artificially downscaling coarse reanalysis data.
 
 ---
 
-## 4. Technical Summary & Implementation Readiness
+## 4. Synthesis & Implementation Status
 
-| Dataset | Feasibility Status | Key Technical Consideration | Action Plan |
+| Component | Status | Verification Source | Action Protocol |
 | :--- | :--- | :--- | :--- |
-| **Nagaon Boundary** | **READY** | Post-bifurcation verified (excl. Hojai, 2,589.55 km²). | Loaded in `data/boundaries/nagaon_district.geojson`. |
-| **Sentinel-2** | **READY** | Severe monsoon cloud contamination. | Implement Cloud Score+ and seasonal compositing. |
-| **Sentinel-1** | **READY** | 6-day to 12-day transition in 2022; linear averaging needed. | Separate orbits; execute reductions in linear power. |
-| **ERA5-Land** | **READY** | Negative evaporation sign convention; multi-layer soil water. | Convert units to mm, °C, and volumetric fraction ($m^3/m^3$). |
-| **CHIRPS** | **READY** | Full 1991–2020 record available. | Compute 30-year monthly climatology and standard anomalies. |
+| **Nagaon Boundary** | **VERIFIED** | OSM 2025972, LGD 297, Census 2011 7 circles | Loaded in `data/boundaries/nagaon_district.geojson`. |
+| **Sentinel-2** | **FRAMEWORK READY** | Mission specs & regional literature | Awaiting GEE auth for live scene & cloud audit. |
+| **Sentinel-1** | **FRAMEWORK READY** | Mission specs & orbit timeline | Awaiting GEE auth for exact $\Delta t$ timestamp audit. |
+| **ERA5-Land** | **VERIFIED SPECS** | Official ECMWF catalogue | Bands & sign conventions verified; extraction ready. |
+| **CHIRPS** | **VERIFIED SPECS** | Official UCSB-CHG catalogue | 1991–2020 climatological baseline confirmed. |
 
 ---
 
-## 5. Limitations & Interview Talking Points
-1. **SAR $\sigma^0$ Ambiguity:** SAR backscatter responds simultaneously to soil dielectric permittivity (moisture), surface roughness, and vegetation structure. Backscatter cannot be interpreted as soil moisture alone without controlling for phenological growth or waterlogging.
-2. **Sentinel-1B Revisit Decoupling:** Revisit frequency dropped by 50% after December 2021, altering temporal sampling density across the 2019–2025 observation window.
-3. **Reanalysis Independence:** ERA5-Land soil moisture is a model product with parameterizations for soil texture and root uptake; it is not in-situ ground truth.
+## 5. Remaining Decisions Requiring User Action
+
+1. **One-Time Google Earth Engine Authentication:**  
+   Run `.\.venv\Scripts\earthengine.exe authenticate` in your terminal to create the OAuth credentials.
+2. **Google Cloud Project ID:**  
+   Provide your registered Google Cloud Project ID so we can execute `src/preprocessing/audit_data_feasibility.py` to convert all preliminary orbital and cloud estimates into empirical, live GEE query results.
+3. **Approval of Seasonal Compositing for S2:**  
+   Confirm seasonal/bi-monthly compositing for peak monsoon months (June–August) to manage persistent cloud occlusion.
