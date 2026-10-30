@@ -1,0 +1,56 @@
+# Python Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+*.env
+
+# Python byte-code and cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Jupyter Notebook checkpoints & cache
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# Google Earth Engine & Cloud Credentials
+credentials
+*credentials*.json
+*.pem
+*.key
+*.p12
+service_account.json
+client_secrets.json
+.env
+.env.*
+
+# Large raster and multidimensional binary data (Keep raw satellite exports out of Git)
+*.tif
+*.tiff
+*.geotiff
+*.nc
+*.nc4
+*.hdf
+*.hdf5
+*.h5
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+
+# Large raw intermediate data exports
+data/raw/
+outputs/temp/
+
+# IDE, OS, and system caches
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
