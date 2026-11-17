@@ -41,24 +41,18 @@ def main():
     # Filter CHIRPS to 2019-2025 matching the SAR observation period
     df_chirps = df_chirps[(df_chirps["date"] >= "2019-01-01") & (df_chirps["date"] <= "2025-12-31")].sort_values("date")
 
-    # Define strata metadata (colors, markers, labels)
+    # Define core strata metadata (excluding exploratory built-up and other)
     strata_meta = {
         "cropland": {
             "label": "Cropland (Class 40)",
             "color": "#d95f02",  # Rust orange
             "marker": "o",
-            "zorder": 4,
+            "zorder": 3,
         },
         "tree_cover": {
             "label": "Tree Cover (Class 10)",
             "color": "#2ca02c",  # Forest green
             "marker": "s",
-            "zorder": 3,
-        },
-        "built_up": {
-            "label": "Built-up (Class 50)",
-            "color": "#7570b3",  # Muted purple
-            "marker": "^",
             "zorder": 2,
         },
         "water_wetland": {
