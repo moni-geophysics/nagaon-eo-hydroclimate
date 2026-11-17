@@ -67,8 +67,10 @@ def build_strata_masks(aoi: ee.Geometry):
     print("\nLoading ESA WorldCover 10m (v100, 2020 Epoch)...")
     wc = ee.ImageCollection("ESA/WorldCover/v100").first().select("Map")
     
-    # Raw 10m Class Histogram
+    # Raw 10m Class Histogram and pixelArea
     print("Computing raw 10m WorldCover class distribution over Nagaon...")
+    pixel_area = ee.Image.pixelArea()
+    
     classes_10m = (
         wc.reduceRegion(
             reducer=ee.Reducer.frequencyHistogram(),
@@ -95,23 +97,57 @@ def build_strata_masks(aoi: ee.Geometry):
         100: "Moss and lichen"
     }
     
+    # Compute total true district area at 10m
+    tot_district_10m_area = (
+        pixel_area.reduceRegion(
+            reducer=ee.Reducer.sum(),
+            geometry=aoi,
+            scale=10,
+            maxPixels=1e9,
+            tileScale=4
+        )
+        .get("area")
+        .getInfo()
+    )
+    tot_district_10m_km2 = tot_district_10m_area / 1e6
+    
     total_10m_pixels = sum(classes_10m.values())
     raw_class_records = []
-    print("\nESA WorldCover 2020 Raw 10 m Class Census:")
-    print(f"{'Class ID':<10} | {'Class Description':<25} | {'10m Pixels':<12} | {'Area (km2)':<12} | {'District %'}")
-    print("-" * 75)
+    print("\nESA WorldCover 2020 Raw 10 m Class Census (True pixelArea vs Nominal count x 100):")
+    print(f"{'Class ID':<10} | {'Class Description':<25} | {'10m Pixels':<12} | {'Nominal km2':<12} | {'True km2':<12} | {'District %'}")
+    print("-" * 90)
+    
     for k, count in sorted(classes_10m.items(), key=lambda x: int(float(x[0]))):
         cid = int(float(k))
         cname = class_names.get(cid, "Unknown")
-        km2 = (count * 100.0) / 1e6
-        pct = (count / total_10m_pixels) * 100.0
-        print(f"{cid:<10d} | {cname:<25} | {int(count):<12,d} | {km2:<12.2f} | {pct:5.2f}%")
+        count_int = int(count)
+        km2_nominal = (count_int * 100.0) / 1e6
+        
+        # True area from pixelArea
+        mask_cid = wc.eq(cid)
+        area_m2 = (
+            pixel_area.updateMask(mask_cid)
+            .reduceRegion(
+                reducer=ee.Reducer.sum(),
+                geometry=aoi,
+                scale=10,
+                maxPixels=1e9,
+                tileScale=4
+            )
+            .get("area")
+            .getInfo()
+        )
+        km2_true = area_m2 / 1e6 if area_m2 is not None else 0.0
+        pct_true = (km2_true / tot_district_10m_km2) * 100.0
+        
+        print(f"{cid:<10d} | {cname:<25} | {count_int:<12,d} | {km2_nominal:<12.2f} | {km2_true:<12.2f} | {pct_true:5.2f}%")
         raw_class_records.append({
             "class_id": cid,
             "class_description": cname,
-            "pixels_10m": int(count),
-            "area_km2": km2,
-            "pct_district": pct
+            "pixels_10m": count_int,
+            "area_km2_nominal": km2_nominal,
+            "area_km2": km2_true,
+            "pct_district": pct_true
         })
         
     df_raw = pd.DataFrame(raw_class_records)
@@ -123,12 +159,6 @@ def build_strata_masks(aoi: ee.Geometry):
     # -------------------------------------------------------------
     # 20 m Pure Strata Mask Formulation (>= 80% Pure 10 m Pixels)
     # -------------------------------------------------------------
-    # Target Strata Groupings:
-    # 1. Cropland (Class 40): Paddy and non-paddy crops
-    # 2. Tree cover (Class 10): Forest and dense orchards
-    # 3. Built-up (Class 50): Urban, roads, villages
-    # 4. Water / Wetland (Classes 80 & 90): River channels, beels, wetlands
-    # 5. Other (Classes 20, 30, 60): Shrubland, grassland, bare sandbars (chaporis)
     strata_definitions = {
         "cropland": wc.eq(40),
         "tree_cover": wc.eq(10),
@@ -137,14 +167,23 @@ def build_strata_masks(aoi: ee.Geometry):
         "other": wc.eq(20).Or(wc.eq(30)).Or(wc.eq(60))
     }
     
-    tot_20m_district = (
-        ee.Image.constant(1)
-        .reduceRegion(ee.Reducer.count(), aoi, scale=20, maxPixels=1e9)
-        .get("constant")
+    # True 20m district area from pixelArea
+    tot_district_20m_stats = (
+        pixel_area.reduceRegion(
+            reducer=ee.Reducer.sum().combine(ee.Reducer.count(), "", True),
+            geometry=aoi,
+            scale=20,
+            maxPixels=1e9,
+            tileScale=4
+        )
         .getInfo()
     )
+    tot_district_20m_km2 = tot_district_20m_stats["area_sum"] / 1e6
+    tot_20m_district = tot_district_20m_stats["area_count"]
     
-    print("\nComputing surviving pure 20 m grid cells (>= 80% purity)...")
+    print("\nComputing surviving pure 20 m grid cells (True pixelArea vs Nominal count x 400):")
+    print(f"{'Stratum':<15} | {'Pure Pixels':<12} | {'Nominal km2':<12} | {'True km2':<12} | {'District %'}")
+    print("-" * 75)
     strata_summary_records = []
     
     for name, img10m in strata_definitions.items():
@@ -154,46 +193,53 @@ def build_strata_masks(aoi: ee.Geometry):
         ).reproject(crs="EPSG:4326", scale=20)
         
         pure_20m_mask = frac_20m.gte(0.80)
-        surviving_count = (
-            pure_20m_mask.reduceRegion(
-                reducer=ee.Reducer.sum(),
+        st_stats = (
+            pixel_area.updateMask(pure_20m_mask)
+            .reduceRegion(
+                reducer=ee.Reducer.sum().combine(ee.Reducer.count(), "", True),
                 geometry=aoi,
                 scale=20,
-                maxPixels=1e9
+                maxPixels=1e9,
+                tileScale=4
             )
-            .get("Map")
             .getInfo()
         )
-        count_int = int(surviving_count) if surviving_count is not None else 0
-        km2_20m = count_int * 400.0 / 1e6
-        pct_20m = (count_int / tot_20m_district) * 100.0
+        count_int = int(st_stats["area_count"]) if st_stats.get("area_count") is not None else 0
+        km2_nominal = count_int * 400.0 / 1e6
+        km2_true = st_stats["area_sum"] / 1e6 if st_stats.get("area_sum") is not None else 0.0
+        pct_true = (km2_true / tot_district_20m_km2) * 100.0
         
+        print(f"{name:<15} | {count_int:<12,d} | {km2_nominal:<12.2f} | {km2_true:<12.2f} | {pct_true:5.2f}%")
         strata_summary_records.append({
             "stratum": name,
             "source_classes": "40" if name == "cropland" else ("10" if name == "tree_cover" else ("50" if name == "built_up" else ("80,90" if name == "water_wetland" else "20,30,60"))),
             "pure_pixels_20m": count_int,
-            "area_km2": km2_20m,
-            "pct_district": pct_20m,
+            "area_km2_nominal": km2_nominal,
+            "area_km2": km2_true,
+            "pct_district": pct_true,
             "purity_threshold": ">=80%"
         })
         
     df_strata = pd.DataFrame(strata_summary_records)
-    total_pure = df_strata["pure_pixels_20m"].sum()
-    mixed_count = tot_20m_district - total_pure
-    mixed_km2 = mixed_count * 400.0 / 1e6
-    mixed_pct = (mixed_count / tot_20m_district) * 100.0
+    total_pure_px = df_strata["pure_pixels_20m"].sum()
+    total_pure_km2 = df_strata["area_km2"].sum()
+    total_pure_pct = (total_pure_km2 / tot_district_20m_km2) * 100.0
+    
+    mixed_count = tot_20m_district - total_pure_px
+    mixed_km2 = tot_district_20m_km2 - total_pure_km2
+    mixed_pct = (mixed_km2 / tot_district_20m_km2) * 100.0
     
     print("\n" + "=" * 80)
-    print("SURVIVING 20 M PURE STRATA AUDIT (>= 80% PURE 10 M PIXELS):")
+    print("SURVIVING 20 M PURE STRATA AUDIT (>= 80% PURE 10 M PIXELS - TRUE pixelArea):")
     print("=" * 80)
     print(f"{'Stratum':<15} | {'Classes':<10} | {'20m Pixels':<12} | {'Area (km2)':<12} | {'District %'}")
     print("-" * 80)
     for _, r in df_strata.iterrows():
         print(f"{r['stratum']:<15} | {r['source_classes']:<10} | {r['pure_pixels_20m']:<12,d} | {r['area_km2']:<12.2f} | {r['pct_district']:5.2f}%")
     print("-" * 80)
-    print(f"{'Total Pure':<15} | {'-':<10} | {total_pure:<12,d} | {total_pure*400/1e6:<12.2f} | {total_pure/tot_20m_district*100:5.2f}%")
+    print(f"{'Total Pure':<15} | {'-':<10} | {total_pure_px:<12,d} | {total_pure_km2:<12.2f} | {total_pure_pct:5.2f}%")
     print(f"{'Mixed Boundary':<15} | {'<80%':<10} | {mixed_count:<12,d} | {mixed_km2:<12.2f} | {mixed_pct:5.2f}%")
-    print(f"{'Total District':<15} | {'-':<10} | {tot_20m_district:<12,d} | {tot_20m_district*400/1e6:<12.2f} | 100.00%")
+    print(f"{'Total District':<15} | {'-':<10} | {tot_20m_district:<12,d} | {tot_district_20m_km2:<12.2f} | 100.00%")
     print("=" * 80)
     
     # Save strata summary table
