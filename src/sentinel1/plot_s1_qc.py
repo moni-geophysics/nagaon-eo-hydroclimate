@@ -35,17 +35,17 @@ def main():
     tracks = ["ASCENDING_41", "ASCENDING_143", "DESCENDING_77"]
     track_meta = {
         "ASCENDING_41": {
-            "label": "Ascending Track 41 (θ ≈ 41.5°, Full Swath)",
+            "label": r"Ascending Track 41 ($\theta \approx 42.9^\circ$, Full Swath)",
             "color": "#1f77b4",  # Steel Blue
             "marker": "o",
         },
         "ASCENDING_143": {
-            "label": "Ascending Track 143 (θ ≈ 32.0°, East Half)",
+            "label": r"Ascending Track 143 ($\theta \approx 32.0^\circ$, East Half)",
             "color": "#ff7f0e",  # Orange
             "marker": "s",
         },
         "DESCENDING_77": {
-            "label": "Descending Track 77 (θ ≈ 38.8°, Full Swath)",
+            "label": r"Descending Track 77 ($\theta \approx 37.2^\circ$, Full Swath)",
             "color": "#2ca02c",  # Forest Green
             "marker": "^",
         },
@@ -63,8 +63,7 @@ def main():
     for trk in tracks:
         sub = df[df["track_group"] == trk].sort_values("date")
         meta = track_meta[trk]
-        # Distinguish normal vs edge takes
-        normal = sub[sub["valid_fraction"] >= 0.20]
+        normal = sub[sub["use_for_analysis"] == True]
         ax1.plot(
             normal["date"],
             normal["vv_db"],
@@ -75,17 +74,17 @@ def main():
             alpha=0.85,
             label=meta["label"],
         )
-        edge = sub[sub["valid_fraction"] < 0.20]
-        if len(edge) > 0:
+        excluded = sub[sub["use_for_analysis"] == False]
+        if len(excluded) > 0:
             ax1.scatter(
-                edge["date"],
-                edge["vv_db"],
+                excluded["date"],
+                excluded["vv_db"],
                 facecolors="none",
                 edgecolors=meta["color"],
                 marker=meta["marker"],
                 s=30,
                 linewidths=1.2,
-                label=f"{trk} Border Slices (<20% coverage)" if trk == "DESCENDING_77" else None,
+                label=f"{trk} Excluded Takes ({len(excluded)} scenes)" if trk == "DESCENDING_77" else None,
             )
 
     ax1.set_ylabel(r"$\sigma^0_{\mathrm{VV}}$ (dB)", fontsize=11, fontweight="bold")
@@ -108,7 +107,7 @@ def main():
     for trk in tracks:
         sub = df[df["track_group"] == trk].sort_values("date")
         meta = track_meta[trk]
-        normal = sub[sub["valid_fraction"] >= 0.20]
+        normal = sub[sub["use_for_analysis"] == True]
         ax2.plot(
             normal["date"],
             normal["vh_db"],
@@ -119,11 +118,11 @@ def main():
             alpha=0.85,
             label=meta["label"],
         )
-        edge = sub[sub["valid_fraction"] < 0.20]
-        if len(edge) > 0:
+        excluded = sub[sub["use_for_analysis"] == False]
+        if len(excluded) > 0:
             ax2.scatter(
-                edge["date"],
-                edge["vh_db"],
+                excluded["date"],
+                excluded["vh_db"],
                 facecolors="none",
                 edgecolors=meta["color"],
                 marker=meta["marker"],
@@ -151,7 +150,7 @@ def main():
     for trk in tracks:
         sub = df[df["track_group"] == trk].sort_values("date")
         meta = track_meta[trk]
-        normal = sub[sub["valid_fraction"] >= 0.20]
+        normal = sub[sub["use_for_analysis"] == True]
         ax3.plot(
             normal["date"],
             normal["vh_vv_db"],
@@ -162,11 +161,11 @@ def main():
             alpha=0.85,
             label=meta["label"],
         )
-        edge = sub[sub["valid_fraction"] < 0.20]
-        if len(edge) > 0:
+        excluded = sub[sub["use_for_analysis"] == False]
+        if len(excluded) > 0:
             ax3.scatter(
-                edge["date"],
-                edge["vh_vv_db"],
+                excluded["date"],
+                excluded["vh_vv_db"],
                 facecolors="none",
                 edgecolors=meta["color"],
                 marker=meta["marker"],
@@ -195,8 +194,8 @@ def main():
     x = np.arange(1, 13)
     offsets = [-0.2, 0.0, 0.2]
 
-    # Exclude marginal edge takes (<20% coverage) for climatological statistics
-    df_clim = df[df["valid_fraction"] >= 0.20]
+    # Strictly use clean analysis subset for climatology
+    df_clim = df[df["use_for_analysis"] == True]
 
     for i, trk in enumerate(tracks):
         sub = df_clim[df_clim["track_group"] == trk]
