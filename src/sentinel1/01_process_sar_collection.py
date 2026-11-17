@@ -218,9 +218,9 @@ def process_track_group(
             valid_fraction = float(valid_px) / float(total_district_pixels) if total_district_pixels > 0 else 0.0
             
             # Track footprint property:
-            # - Track 143 systematically covers only the eastern portion (~49%) of Nagaon due to orbital swath geometry.
-            # - Tracks 41 and 77 nominally cover 83-89% of the district.
-            track_footprint = "PARTIAL_EAST" if track_name == "ASCENDING_143" else "FULL"
+            # - Track 143 systematically covers only the eastern portion (~49.25% median) of Nagaon due to orbital swath geometry.
+            # - Tracks 41 and 77 cover the main swath across the district (Track 41 median ~83.13%, Track 77 median ~89.20%).
+            track_footprint = "PARTIAL_EAST" if track_name == "ASCENDING_143" else "MAIN_SWATH"
             
             # Legacy low coverage boolean flag (strictly valid_fraction < 0.70) for backwards compatibility
             low_coverage_flag = bool(valid_fraction < 0.70)

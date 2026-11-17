@@ -151,7 +151,7 @@ def validate_spatial_coverage_and_footprints(df_ts: pd.DataFrame) -> bool:
     
     Validation Rules (Zero Hardcoded Counts):
       1. Track Footprint Classification:
-         - ASCENDING_41 & DESCENDING_77: Nominal full district swath ('FULL').
+         - ASCENDING_41 & DESCENDING_77: Main district swath ('MAIN_SWATH').
          - ASCENDING_143: Systematic eastern sub-district swath ('PARTIAL_EAST').
       2. Nominal Footprint Baseline:
          - Derived dynamically as F_nominal = median(valid_fraction) per track group.
@@ -172,9 +172,9 @@ def validate_spatial_coverage_and_footprints(df_ts: pd.DataFrame) -> bool:
     # 1. Track Footprint Property Verification
     print("Track Footprint Classification:")
     expected_footprints = {
-        "ASCENDING_41": "FULL",
+        "ASCENDING_41": "MAIN_SWATH",
         "ASCENDING_143": "PARTIAL_EAST",
-        "DESCENDING_77": "FULL"
+        "DESCENDING_77": "MAIN_SWATH"
     }
     for trk, exp_fp in expected_footprints.items():
         sub = df_ts[df_ts["track_group"] == trk]
@@ -296,25 +296,25 @@ def demonstrate_jensens_inequality(sample_scene_id: str = "S1A_IW_GRDH_1SDV_2019
 
 def validate_temporal_revisit_statistics(df_ts: pd.DataFrame) -> bool:
     """
-    Audits temporal continuity, computes revisit statistics, and outputs
-    the empirical revisit-gap histogram per year per track.
+    Audits temporal continuity, computes revisit statistics on usable analytical dates,
+    and outputs the empirical revisit-gap histogram per year per track.
     """
     print("\n" + "=" * 70)
-    print("CHECK 5: TEMPORAL CONTINUITY & REVISIT GAP AUDIT")
+    print("CHECK 5: TEMPORAL CONTINUITY & REVISIT GAP AUDIT (use_for_analysis == True)")
     print("=" * 70)
     
-    df_ts_dt = df_ts.copy()
+    # Filter strictly to usable analysis dates (excluding slivers and truncated takes)
+    df_ts_dt = df_ts[df_ts["use_for_analysis"] == True].copy()
     df_ts_dt["date_parsed"] = pd.to_datetime(df_ts_dt["date"])
     
     all_passed = True
-    print(f"{'Track Group':<15} | {'Unique Dates':<12} | {'Median Revisit':<15} | {'Max Revisit':<12} | {'Max Gap Window'}")
-    print("-" * 80)
+    print(f"{'Track Group':<15} | {'Analysis Scenes':<16} | {'Median Revisit':<15} | {'Max Revisit':<12} | {'Max Gap Window'}")
+    print("-" * 85)
     
     track_gaps = {}
     for trk in ["ASCENDING_41", "ASCENDING_143", "DESCENDING_77"]:
         sub = (
             df_ts_dt[df_ts_dt["track_group"] == trk]
-            .drop_duplicates(subset=["date_parsed"])
             .sort_values("date_parsed")
             .reset_index(drop=True)
         )
@@ -330,7 +330,7 @@ def validate_temporal_revisit_statistics(df_ts: pd.DataFrame) -> bool:
         d_before = sub.loc[max_idx - 1, "date_parsed"].strftime("%Y-%m-%d")
         gap_window = f"{d_before} -> {d_after} ({int(max_gap)} days)"
         
-        print(f"{trk:<15} | {len(sub):<12d} | {med_gap:5.1f} days     | {max_gap:5.1f} days  | {gap_window}")
+        print(f"{trk:<15} | {len(sub):<16d} | {med_gap:5.1f} days     | {max_gap:5.1f} days  | {gap_window}")
         
         if med_gap != 12.0:
             print(f"  [WARNING] Track {trk} median revisit was {med_gap} days (expected 12.0 days).")
@@ -338,7 +338,7 @@ def validate_temporal_revisit_statistics(df_ts: pd.DataFrame) -> bool:
 
     # Print empirical revisit-gap histogram per year per track
     print("\n" + "-" * 70)
-    print("EMPIRICAL REVISIT-GAP HISTOGRAM PER YEAR PER TRACK (DAYS)")
+    print("EMPIRICAL REVISIT-GAP HISTOGRAM (use_for_analysis == True) PER YEAR PER TRACK (DAYS)")
     print("-" * 70)
     for trk in ["ASCENDING_41", "ASCENDING_143", "DESCENDING_77"]:
         sub = track_gaps[trk]
@@ -427,7 +427,7 @@ def validate_angular_geometry_and_track_compatibility(df_ts: pd.DataFrame) -> bo
         f"   This {delta_inc:.2f} deg angular difference induces a systematic physical offset of {abs(delta_vv):.2f} dB in VV and {abs(delta_vh):.2f} dB in VH.\n"
         "2. Spurious High-Frequency Noise:\n"
         f"   Merging these tracks without rigorous normalization would introduce an artificial ~{abs(delta_vv):.1f} dB sawtooth oscillation\n"
-        "   between alternating acquisitions, severely confounding true soil-moisture and flood-inundation dynamics.\n"
+        "   between alternating acquisitions, confounding surface state dynamics.\n"
         "3. Spatial Footprint Asymmetry:\n"
         "   Track 41 covers ~83% of Nagaon (central lowlands and alluvial plains), whereas Track 143 covers only the eastern ~49%\n"
         "   (hilly margins bordering Karbi Anglong). They represent fundamentally different spatial sub-populations.\n"
