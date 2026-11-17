@@ -1,42 +1,136 @@
 # Satellite Earth Observation and Hydroclimatic Data Analysis
 
-**Study Area:** Present-day Nagaon District, Central Brahmaputra Valley, Assam, India  
+**Study Area:** Present-day Nagaon District, Central Brahmaputra Valley, Assam, India (Post-Bifurcation Extent, 2,591.55 km²)  
 **Observation Period:** January 2019 – December 2025  
-**Hydroclimatic Reference Period:** 1991–2020  
-**Platform:** Google Earth Engine (GEE) & Python Scientific Stack  
+**Hydroclimatic Climatological Reference:** 1991–2020 (WMO 30-Year Baseline)  
+**Platform:** Google Earth Engine (GEE) Python API & Python Geospatial Stack  
 
-## Research Question
-*How do seasonal and interannual variations in precipitation and soil-water conditions relate to vegetation dynamics and radar backscatter across agricultural and non-agricultural landscapes in Nagaon district?*
+---
 
-## Core Scientific Components
-1. **Optical Remote Sensing (Sentinel-2 L2A):** Surface reflectance processing, cloud/shadow masking (Cloud Score+ / SCL), vegetation & water index formulation (NDVI, EVI, NDMI, NDWI), and temporal compositing.
-2. **Synthetic Aperture Radar (Sentinel-1 GRD):** Dual-polarization (VV, VH) backscatter analysis, orbit pass separation (Ascending vs Descending), linear-power domain averaging, and flood/roughness dynamics.
-3. **Hydroclimatic Reanalysis (ERA5-Land):** Multi-depth volumetric soil water (0–7 cm, 7–28 cm, 28–100 cm, 100–289 cm), temperature, evaporation components, and surface energy fluxes.
-4. **Gridded Precipitation (CHIRPS):** High-resolution daily precipitation, 1991–2020 baseline climatology, and precipitation anomalies.
+## 1. Research Overview
 
-## Project Structure
+This repository hosts an Earth Observation (EO) and hydroclimatic data analysis framework designed to investigate seasonal and interannual couplings between hydrological forcing, vegetation dynamics, and microwave radar backscatter in the flood-prone subtropical plains of the Brahmaputra Valley.
+
+### Central Research Question:
+*How do seasonal and interannual variations in precipitation and soil-water conditions relate to vegetation dynamics and radar backscatter across agricultural and non-agricultural landscapes in Nagaon District?*
+
+---
+
+## 2. Satellite & Hydroclimatic Data Sources
+
+| Sensor / Dataset | Asset ID | Native Spatial Res. | Key Variables & Bands | Role in Research |
+| :--- | :--- | :---: | :--- | :--- |
+| **Sentinel-2 L2A (Harmonized)** | `COPERNICUS/S2_SR_HARMONIZED` | 10 m / 20 m | $B2, B3, B4, B8, B11, SCL$ | Surface reflectance, vegetation vigor (NDVI), water dynamics (NDWI) |
+| **Cloud Score+ (S2 Harmonized)** | `GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED` | 10 m / 20 m | `cs`, `cs_cdf` (clear-sky probability) | Deep-learning optical QA filtering and cloud/shadow masking |
+| **Sentinel-1 C-Band SAR GRD** | `COPERNICUS/S1_GRD` | 10 m pixel spacing | Dual-pol $VV, VH$, incident angle | All-weather surface roughness, soil moisture proxy, inundation |
+| **ERA5-Land Monthly Reanalysis** | `ECMWF/ERA5_LAND/MONTHLY_AGGR` | 0.1° (~9 km) | 4-layer soil water ($0\text{--}289\text{ cm}$), $T_{2m}$, $ET$ | Root-zone soil moisture and surface energy budget |
+| **CHIRPS Daily Precipitation** | `UCSB-CHG/CHIRPS/DAILY` | 0.05° (~5.5 km) | Daily rainfall ($mm/\text{day}$) | 30-year climatology baseline and daily precipitation anomalies |
+| **ESA WorldCover 10m (2020)** | `ESA/WorldCover/v100/2020` | 10 m | Discrete land cover classes | Agricultural (Cropland) vs. Non-Agricultural stratification |
+
+---
+
+## 3. Repository Structure
+
 ```text
 satellite-earth-observation/
-├── gee/                       # Standalone Google Earth Engine JavaScript scripts
-│   ├── sentinel2/             # S2 L2A Harmonized processing & index compositing
-│   ├── sentinel1/             # S1 GRD IW backscatter extraction & linear averaging
-│   └── hydroclimate/          # ERA5-Land & CHIRPS climatology extraction
-├── src/                       # Modular Python packages
-│   ├── preprocessing/         # GEE batch reduction & tabular export routines
-│   ├── analysis/              # Time-series analysis, lag correlation & depth dynamics
-│   └── visualization/         # Publication-grade hydrological figures
-├── notebooks/                 # Documented Jupyter notebooks for experiments 1-4
-├── data/                      # Geospatial boundaries & processed tabular datasets
-│   ├── boundaries/            # Verified administrative boundaries (GeoJSON)
-│   └── processed/             # Cleaned time-series tables (CSV/Parquet)
-├── outputs/                   # Figures and summary tables
-│   ├── figures/
-│   └── tables/
-├── docs/                      # Methodological notes, dataset sheets, feasibility reports
-├── .gitignore                 # Strict exclusion of .venv, tokens, rasters
-├── requirements.txt           # Pinned reproducible dependencies
+├── data/
+│   ├── boundaries/                      # Cadastral & GIS administrative polygons
+│   │   ├── nagaon_district.geojson      # Verified post-bifurcation Nagaon polygon (2,591.55 km²)
+│   │   └── README.md                    # Detailed Census 2011 Table A-1 cadastral reconciliation
+│   └── processed/                       # Integrated time-series tables (CSV/Parquet)
+├── docs/                                # Detailed technical reports & feasibility audits
+│   └── phase1_data_feasibility_report.md# Live GEE empirical feasibility and revisit audit
+├── outputs/
+│   ├── figures/                         # High-resolution (300 DPI) publication diagnostics
+│   │   ├── study_area_nagaon.png
+│   │   ├── phase1_dataset_feasibility.png
+│   │   ├── sentinel2_cloud_masking_comparison.png
+│   │   └── sentinel2_mask_verification_diagnostics.png
+│   └── tables/                          # Summary statistics and audit CSV exports
+│       ├── sentinel1_raw_acquisitions.csv
+│       ├── sentinel1_temporal_gaps.csv
+│       ├── sentinel1_yearly_counts.csv
+│       ├── sentinel2_raw_scenes.csv
+│       ├── sentinel2_monthly_cloud_profile.csv
+│       ├── sentinel2_yearly_summary.csv
+│       ├── precipitation_annual_cycle.csv
+│       ├── sentinel2_cloud_masking_comparison.csv
+│       └── sentinel2_distinct_vs_granule_counts.csv
+├── src/                                 # Modular Python source packages
+│   ├── preprocessing/                   # GEE feasibility and spatial query engines
+│   │   └── audit_data_feasibility.py
+│   ├── sentinel2/                       # Sentinel-2 processing, QA, and validation
+│   │   ├── 01_inspect_collection.py     # Collection inspection and metadata parsing
+│   │   ├── 02_cloud_masking.py          # SCL vs. Cloud Score+ masking & compositing
+│   │   └── verify_cloud_masking.py      # Distinct overpasses & spatial disagreement audit
+│   ├── analysis/                        # Time-series analysis, lag modeling & synthesis
+│   └── visualization/                   # Publication-grade geospatial and hydrograph plots
+│       └── plot_study_area.py           # District boundary cartographic visualizer
+├── .gitignore                           # Strict exclusion of virtualenv, credentials, raw rasters
+├── LICENSE                              # MIT License
+├── requirements.txt                     # Pinned reproducible scientific dependencies
 └── README.md
 ```
 
-## Setup & Environment
-Detailed installation and execution instructions are documented in [docs/](file:///E:/satellite-earth-observation/docs).
+---
+
+## 4. Environment Setup & Earth Engine Authentication
+
+### 4.1 Clone Repository and Create Virtual Environment
+```bash
+git clone https://github.com/<your-username>/nagaon-eo-hydroclimate.git
+cd nagaon-eo-hydroclimate
+
+# Create an isolated virtual environment
+python -m venv .venv
+
+# Activate the virtual environment
+# Windows (PowerShell):
+.\.venv\Scripts\Activate.ps1
+# Linux / macOS:
+source .venv/bin/activate
+
+# Install pinned dependencies
+pip install -r requirements.txt
+```
+
+### 4.2 Authenticate Google Earth Engine
+1. Register a non-commercial Google Cloud Project on the [Google Earth Engine Sign-Up Portal](https://earthengine.google.com/).
+2. Authenticate the CLI using your registered Google account:
+   ```bash
+   earthengine authenticate
+   ```
+3. Set your default Google Cloud Project ID:
+   ```bash
+   earthengine set_project <your-project-id>
+   ```
+4. All Python scripts dynamically detect project root via `pathlib.Path(__file__).resolve().parents[2]` and run identically from PowerShell, Bash, or inside PyCharm regardless of IDE working directory configurations.
+
+---
+
+## 5. Project Status & Verified Accomplishments
+
+To maintain scientific integrity, this section explicitly delineates completed milestones from ongoing and planned stages:
+
+### A. Completed Components:
+* **Study Area Boundary Cadastral Reconciliation:**  
+  Reconciled published area discrepancies between Government of Assam portals (2,287 km² profile vs. 2,608.79 km² agricultural statistics) by auditing Census of India 2011 Primary Census Abstract (Table A-1). Established the verified 2,591.55 km² study area polygon incorporating the 7 constituent revenue circles and active Brahmaputra river thalweg dynamics.
+* **Empirical Multi-Sensor Feasibility Audit (2019–2025):**  
+  Queried live GEE collections across 3,188 Sentinel-2 granules, 629 Sentinel-1 dual-pol SAR scenes, 84 ERA5-Land monthly reanalyses, and 10,958 daily CHIRPS rainfall records. Characterized peak monsoon optical cloud occlusions (<2.6% clear scenes in June–July) and Sentinel-1 ascending (Tracks 41 & 143, 5–7 day median revisit) vs. descending (Track 77, 12-day median revisit) geometry.
+* **Sentinel-2 Cloud Masking Benchmark (January 2020):**  
+  Benchmarked rule-based Sen2Cor Scene Classification Layer (SCL) against deep-learning Google Cloud Score+ (`cs_cdf >= 0.60`). Proved that Cloud Score+ eliminates false-shadow masking over river channels and captures diffuse winter morning radiation haze.
+* **MGRS Tile-Overlap & Overpass Audit:**  
+  Identified and resolved a 10 km MGRS tile-overlap counting artifact, separating apparent granule looks (up to 20–22 looks) from physical satellite overpasses (2–10 looks across 12 dates in January 2020), and confirmed 100% spatial completeness at native 20 m sensor resolution.
+
+### B. In Progress / Planned Components (Not Yet Implemented):
+* **Sentinel-2 Multi-Year Index Time Series:** Full-period (2019–2025) NDVI, NDWI, and MNDWI computation with seasonal median compositing (JJAS) during cloud-occluded monsoon periods.
+* **Sentinel-1 SAR Preprocessing & Time Series:** Linear power conversion, orbit stratification, $VH/VV$ cross-ratio formulation, and backscatter time-series extraction.
+* **Hydroclimatic Time Series:** CHIRPS daily rainfall anomaly ($Z$-score / departure) and ERA5-Land multi-depth soil moisture extraction ($0\text{--}7\text{ cm}$, $7\text{--}28\text{ cm}$).
+* **Landscape Zonal Stratification:** Cropland vs. Forest/Wetland mask extraction via ESA WorldCover 10m.
+* **Multi-Sensor Integration & Lag Modeling:** Harmonizing time series into a unified monthly master dataset, evaluating lagged cross-correlations, and analyzing extreme flood years (2020 and 2022).
+
+---
+
+## 6. License & Citation
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
