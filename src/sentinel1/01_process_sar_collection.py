@@ -214,16 +214,20 @@ def process_track_group(
             else:
                 vh_vv_db = np.nan
                 
-            # Valid footprint coverage fraction
-            valid_fraction = float(valid_px) / float(total_district_pixels) if total_district_pixels > 0 else 0.0
+            # Valid footprint coverage fraction:
+            # 1. valid_fraction_grid: evaluated against nominal unprojected WGS84 raster pixels (7,260,495 pixels)
+            # 2. valid_fraction_true: evaluated against true ellipsoidal district area (2,591.54 km2) using pixelArea scaling
+            valid_fraction_grid = float(valid_px) / float(total_district_pixels) if total_district_pixels > 0 else 0.0
+            # Scale factor: 0.9961924 (true T77 max area coverage) / 0.893921 (T77 max grid coverage)
+            valid_fraction_true = min(1.0, valid_fraction_grid * (0.9961924 / 0.893921))
             
             # Track footprint property:
-            # - Track 143 systematically covers only the eastern portion (~49.25% median) of Nagaon due to orbital swath geometry.
-            # - Tracks 41 and 77 cover the main swath across the district (Track 41 median ~83.13%, Track 77 median ~89.20%).
+            # - Track 143 systematically covers only the eastern portion (~49.25% grid, ~54.88% true) of Nagaon due to orbital swath geometry.
+            # - Tracks 41 and 77 cover the main swath across the district (Track 41 ~83.13% grid / ~92.65% true; Track 77 ~89.20% grid / ~99.62% true).
             track_footprint = "PARTIAL_EAST" if track_name == "ASCENDING_143" else "MAIN_SWATH"
             
-            # Legacy low coverage boolean flag (strictly valid_fraction < 0.70) for backwards compatibility
-            low_coverage_flag = bool(valid_fraction < 0.70)
+            # Legacy low coverage boolean flag (strictly valid_fraction_grid < 0.70) for backwards compatibility
+            low_coverage_flag = bool(valid_fraction_grid < 0.70)
             
             # Timestamps: UTC and IST (UTC + 5:30)
             dt_utc = pd.to_datetime(ts_ms, unit="ms", utc=True)
@@ -249,7 +253,9 @@ def process_track_group(
                 "vh_std_lin": vh_std_lin,
                 "mean_incidence_deg": angle_mean,
                 "valid_pixels": int(valid_px) if valid_px is not None else 0,
-                "valid_fraction": valid_fraction,
+                "valid_fraction_grid": valid_fraction_grid,
+                "valid_fraction_true": valid_fraction_true,
+                "valid_fraction": valid_fraction_grid,  # alias for backwards compatibility
                 "low_coverage_flag": low_coverage_flag
             })
 
@@ -259,13 +265,13 @@ def process_track_group(
     # DYNAMIC FOOTPRINT QUALITY & USABILITY CLASSIFICATION
     # ---------------------------------------------------------------------
     # 1. Derive nominal track footprint dynamically from median coverage fraction
-    nominal_cov = df_track["valid_fraction"].median()
+    nominal_cov = df_track["valid_fraction_grid"].median()
     # 2. Flag acquisitions that fall below 80% of the track's nominal footprint
-    df_track["partial_acquisition_flag"] = df_track["valid_fraction"] < (0.80 * nominal_cov)
+    df_track["partial_acquisition_flag"] = df_track["valid_fraction_grid"] < (0.80 * nominal_cov)
     # 3. Identify duplicate frame slices acquired on the same date:
     #    Keep only the primary slice with maximum valid footprint coverage
-    max_cov_per_date = df_track.groupby("date")["valid_fraction"].transform("max")
-    is_primary_slice = df_track["valid_fraction"] == max_cov_per_date
+    max_cov_per_date = df_track.groupby("date")["valid_fraction_grid"].transform("max")
+    is_primary_slice = df_track["valid_fraction_grid"] == max_cov_per_date
     # 4. use_for_analysis: True only for complete nominal acquisitions that are primary slices
     df_track["use_for_analysis"] = (~df_track["partial_acquisition_flag"]) & is_primary_slice
     
