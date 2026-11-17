@@ -5,7 +5,7 @@ env/
 ENV/
 *.env
 
-# Python byte-code and cache
+# Python byte-code, compiled files, and caches
 __pycache__/
 *.py[cod]
 *$py.class
@@ -16,18 +16,21 @@ __pycache__/
 .ipynb_checkpoints/
 */.ipynb_checkpoints/*
 
-# Google Earth Engine & Cloud Credentials
+# Google Earth Engine, Cloud Credentials & Secrets
 credentials
+*credential*
 *credentials*.json
+*.secret*
 *.pem
 *.key
 *.p12
-service_account.json
-client_secrets.json
+service_account*.json
+client_secret*.json
 .env
 .env.*
 
-# Large raster and multidimensional binary data (Keep raw satellite exports out of Git)
+# Large raster, multidimensional, and archive data
+# (Raw satellite downloads must not be tracked in Git)
 *.tif
 *.tiff
 *.geotiff
@@ -42,7 +45,7 @@ client_secrets.json
 *.rar
 *.7z
 
-# Large raw intermediate data exports
+# Raw and temporary data directories
 data/raw/
 outputs/temp/
 
