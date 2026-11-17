@@ -1,0 +1,3 @@
+Method,Config / Filter,Mean Obs/Pixel,StdDev Obs,Median Obs,Min Obs,Max Obs,Area Pct (>=1 Obs),Area Pct (>=3 Obs),Area Pct (>=5 Obs),Area Pct (>=10 Obs),Area Pct (0 Obs)
+Method A: SCL (Sen2Cor),"Exclude classes [0, 1, 3, 8, 9, 10]",8.48056060265329,3.79698049659418,8,1,22,100.0,97.83042558482016,90.6109300721678,15.163361355967098,0.0
+Method B: Cloud Score+,cs_cdf >= 0.60,8.427297569439213,3.9165233520066747,8,2,20,100.0,97.64491263351618,89.85347302954108,14.808884651567682,0.0
