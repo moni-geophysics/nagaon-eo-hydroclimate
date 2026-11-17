@@ -1,0 +1,5 @@
+Counting Mode,Method,Total Pool,Mean Obs,StdDev Obs,Median Obs,Min Obs,Max Obs,Area Pct (>=1 Obs),Physical Meaning
+Granule-Based (Original),SCL (Sen2Cor),37 Granules,8.48056060265329,3.79698049659418,8,1,22,100.0,Includes duplicate counts in ~10 km MGRS tile overlap strips
+Granule-Based (Original),Cloud Score+ (cs_cdf >= 0.60),37 Granules,8.427297569439213,3.9165233520066747,8,2,20,100.0,Includes duplicate counts in ~10 km MGRS tile overlap strips
+Distinct Acquisition (Audited),SCL (Sen2Cor),12 Overpasses,7.22429974235969,1.853327639727424,8,0,11,99.99931132426511,True distinct temporal looks (same-day tiles mosaicked)
+Distinct Acquisition (Audited),Cloud Score+ (cs_cdf >= 0.60),12 Overpasses,7.1169092956802835,1.8567326511261997,8,2,10,100.0,True distinct temporal looks (same-day tiles mosaicked)
