@@ -44,12 +44,15 @@ satellite-earth-observation/
 │   ├── figures/                         # High-resolution (300 DPI) publication diagnostics
 │   │   ├── study_area_nagaon.png
 │   │   ├── phase1_dataset_feasibility.png
+│   │   ├── sentinel1_backscatter_qc.png
 │   │   ├── sentinel2_cloud_masking_comparison.png
 │   │   └── sentinel2_mask_verification_diagnostics.png
 │   └── tables/                          # Summary statistics and audit CSV exports
 │       ├── sentinel1_raw_acquisitions.csv
 │       ├── sentinel1_temporal_gaps.csv
 │       ├── sentinel1_yearly_counts.csv
+│       ├── sentinel1_backscatter_timeseries.csv
+│       ├── sentinel1_noise_pixel_audit.csv
 │       ├── sentinel2_raw_scenes.csv
 │       ├── sentinel2_monthly_cloud_profile.csv
 │       ├── sentinel2_yearly_summary.csv
@@ -59,6 +62,11 @@ satellite-earth-observation/
 ├── src/                                 # Modular Python source packages
 │   ├── preprocessing/                   # GEE feasibility and spatial query engines
 │   │   └── audit_data_feasibility.py
+│   ├── sentinel1/                       # Sentinel-1 SAR extraction, QA & validation
+│   │   ├── 01_process_sar_collection.py # Full linear-domain extraction engine
+│   │   ├── 02_audit_noise_floor.py      # Multi-temporal noise floor (< -35 dB) audit
+│   │   ├── plot_s1_qc.py                # 300 DPI backscatter & climatology visualizer
+│   │   └── validate_s1_timeseries.py    # 6-point scientific validation suite
 │   ├── sentinel2/                       # Sentinel-2 processing, QA, and validation
 │   │   ├── 01_inspect_collection.py     # Collection inspection and metadata parsing
 │   │   ├── 02_cloud_masking.py          # SCL vs. Cloud Score+ masking & compositing
@@ -116,18 +124,19 @@ To maintain scientific integrity, this section explicitly delineates completed m
 * **Study Area Boundary Cadastral Reconciliation:**  
   Reconciled published area discrepancies between Government of Assam portals (2,287 km² profile vs. 2,608.79 km² agricultural statistics) by auditing Census of India 2011 Primary Census Abstract (Table A-1). Established the verified 2,591.55 km² study area polygon incorporating the 7 constituent revenue circles and active Brahmaputra river thalweg dynamics.
 * **Empirical Multi-Sensor Feasibility Audit (2019–2025):**  
-  Queried live GEE collections across 3,188 Sentinel-2 granules, 629 Sentinel-1 dual-pol SAR scenes, 84 ERA5-Land monthly reanalyses, and 10,958 daily CHIRPS rainfall records. Characterized peak monsoon optical cloud occlusions (<2.6% clear scenes in June–July) and Sentinel-1 ascending (Tracks 41 & 143, 5–7 day median revisit) vs. descending (Track 77, 12-day median revisit) geometry.
+  Queried live GEE collections across 3,188 Sentinel-2 granules, 629 Sentinel-1 dual-pol SAR scenes, 84 ERA5-Land monthly reanalyses, and 10,958 daily CHIRPS rainfall records. Characterized peak monsoon optical cloud occlusions (<2.6% clear scenes in June–July) and Sentinel-1 track geometry (systematic 12-day per-track revisit cadence; note that previously reported "5–7 day revisit" was an artifact of unstratified pooling of Tracks 41 & 143, which cannot be merged due to $10.9^\circ$ angular disparity).
 * **Sentinel-2 Cloud Masking Benchmark (January 2020):**  
   Benchmarked rule-based Sen2Cor Scene Classification Layer (SCL) against deep-learning Google Cloud Score+ (`cs_cdf >= 0.60`). Proved that Cloud Score+ eliminates false-shadow masking over river channels and captures diffuse winter morning radiation haze.
 * **MGRS Tile-Overlap & Overpass Audit:**  
   Identified and resolved a 10 km MGRS tile-overlap counting artifact, separating apparent granule looks (up to 20–22 looks) from physical satellite overpasses (2–10 looks across 12 dates in January 2020), and confirmed 100% spatial completeness at native 20 m sensor resolution.
+* **Sentinel-1 SAR Multi-Temporal Backscatter Extraction (2019–2025):**  
+  Processed all 629 dual-pol ($VV, VH$) Sentinel-1 IW scenes across 7 years stratified by orbital track group (`ASCENDING_41`, `ASCENDING_143`, `DESCENDING_77`). Applied linear power domain spatial averaging ($10^{\text{dB}/10}$) to eliminate Jensen's inequality decibel bias ($0.928\text{ dB}$ underestimation demonstrated). Quantified angular viewing geometry decay ($10.9^\circ$ incidence angle difference inducing a $1.78\text{ dB}$ offset in $\sigma^0_{\text{VV}}$ and $1.36\text{ dB}$ in $\sigma^0_{\text{VH}}$ between Tracks 41 and 143). Classified track footprint properties (`MAIN_SWATH` vs. `PARTIAL_EAST`), audited noise floor dynamics ($< -35\text{ dB}$), and produced publication-grade 300 DPI multi-temporal QC diagnostics.
 
 ### B. In Progress / Planned Components (Not Yet Implemented):
 * **Sentinel-2 Multi-Year Index Time Series:** Full-period (2019–2025) NDVI, NDWI, and MNDWI computation with seasonal median compositing (JJAS) during cloud-occluded monsoon periods.
-* **Sentinel-1 SAR Preprocessing & Time Series:** Linear power conversion, orbit stratification, $VH/VV$ cross-ratio formulation, and backscatter time-series extraction.
 * **Hydroclimatic Time Series:** CHIRPS daily rainfall anomaly ($Z$-score / departure) and ERA5-Land multi-depth soil moisture extraction ($0\text{--}7\text{ cm}$, $7\text{--}28\text{ cm}$).
 * **Landscape Zonal Stratification:** Cropland vs. Forest/Wetland mask extraction via ESA WorldCover 10m.
-* **Multi-Sensor Integration & Lag Modeling:** Harmonizing time series into a unified monthly master dataset, evaluating lagged cross-correlations, and analyzing extreme flood years (2020 and 2022).
+* **Multi-Sensor Integration & Lag Modeling:** Harmonizing time series into a unified monthly master dataset, evaluating lagged cross-correlations, and analyzing hydroclimatic extremes (2020 and 2022).
 
 ---
 

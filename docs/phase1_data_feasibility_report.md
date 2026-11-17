@@ -129,7 +129,16 @@ The live query revealed the exact multi-track coverage geometry over Nagaon:
 | **DESCENDING** | 2024 | 28 | 12.00 | **12.00** | 13.78 | 48.00 |
 | **DESCENDING** | 2025 | 41 | 0.00 | **12.00** | 9.00 | 36.00 |
 
-*Key Empirical Takeaway:* Because Ascending coverage is formed by two interleaved relative orbits (Tracks 41 & 143), the **median Ascending revisit is 5 to 7 days**, whereas Descending (Track 77) has a **median revisit of exactly 12 days**. The maximum gap reached 78 days in early 2019 and 48 days in 2024 due to ESA downlink/maintenance scheduling over Track 77.
+*Key Empirical Takeaway:* Because Ascending coverage is formed by two interleaved relative orbits (Tracks 41 & 143), the **pooled Ascending interval appeared as 5 to 7 days**, whereas Descending (Track 77) has a **median revisit of exactly 12 days**. The maximum gap reached 78 days in early 2019 and 48 days in 2024.
+
+> [!IMPORTANT]
+> **CORRECTION NOTE (Task 1.1 SAR Verification):**  
+> The "5 to 7 day revisit" noted above is an **unstratified pooling artifact** resulting from aggregating two distinct orbital passes (Track 41 and Track 143) into a single pass category.  
+> In Phase 2 / Task 1.1, the measured offsets between Tracks 41 and 143 show:
+> 1. Local incidence angle differences: $\theta \approx 42.94^\circ \pm 0.03^\circ$ (Track 41) vs. $32.00^\circ \pm 0.01^\circ$ (Track 143), with measured offsets of $-1.78\text{ dB}$ in $\sigma^0_{\text{VV}}$ and $-1.36\text{ dB}$ in $\sigma^0_{\text{VH}}$.
+> 2. Spatial coverage differences: Track 143 covers the eastern $\approx 49.25\%$ (median) of the district (`PARTIAL_EAST`), whereas Track 41 covers $\approx 83.13\%$ (median) (`MAIN_SWATH`).
+> 3. Measured Revisit Cadence: When evaluated per track, every track exhibits a systematic 12-day revisit cadence (for Track 41, 208 of 212 intervals on usable dates are 12 days; for Track 143, 208 of 210 intervals are 12 days; for Track 77, 177 of 190 intervals are 12 days).
+> 4. Adjacent Frame Overlaps: On 2019-07-22 in Track 77, two consecutive frames were acquired: a primary frame covering 71.73% of the district and an adjacent frame covering 16.36%. The dynamic rule ($F_{\text{nominal}} = 89.20\%$, threshold $0.80 \times F_{\text{nominal}} = 71.36\%$) retains the 71.73% frame (`use_for_analysis = True`) as the primary frame meeting nominal coverage criteria, while flagging and excluding the 16.36% sliver (`use_for_analysis = False`).
 
 ---
 
@@ -208,7 +217,7 @@ The 4-panel diagnostic figure visualizing these live empirical findings has been
 
 * **Panel A:** Sentinel-2 monthly scene counts and mean cloud cover percentage across 2019–2025, highlighting the June–July cloud occlusion bottleneck.
 * **Panel B:** Sentinel-1 SAR monthly acquisitions broken down by Ascending (Track 41 & 143) and Descending (Track 77) orbits.
-* **Panel C:** Sentinel-1 inter-pass temporal gap evolution ($\Delta t$), showing the 5–7 day median revisit for Ascending and 12-day revisit for Descending.
+* **Panel C:** Sentinel-1 inter-pass temporal gap evolution ($\Delta t$), showing the 5–7 day pooled interval for Ascending (now clarified as an unstratified pooling artifact of Tracks 41 & 143; true per-track revisit is 12 days) and 12-day revisit for Descending.
 * **Panel D:** Monthly precipitation annual cycle over Nagaon District, comparing 30-year CHIRPS climatology against recent ERA5-Land reanalysis.
 
 ---
