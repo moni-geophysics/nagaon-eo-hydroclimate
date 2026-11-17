@@ -45,6 +45,7 @@ satellite-earth-observation/
 │   │   ├── study_area_nagaon.png
 │   │   ├── phase1_dataset_feasibility.png
 │   │   ├── sentinel1_backscatter_qc.png
+│   │   ├── sentinel1_stratified_hydroclimate_qc.png
 │   │   ├── sentinel2_cloud_masking_comparison.png
 │   │   └── sentinel2_mask_verification_diagnostics.png
 │   └── tables/                          # Summary statistics and audit CSV exports
@@ -53,6 +54,12 @@ satellite-earth-observation/
 │       ├── sentinel1_yearly_counts.csv
 │       ├── sentinel1_backscatter_timeseries.csv
 │       ├── sentinel1_noise_pixel_audit.csv
+│       ├── sentinel1_stratified_timeseries.csv
+│       ├── worldcover_raw_classes_10m.csv
+│       ├── landscape_strata_summary.csv
+│       ├── chirps_daily_rainfall_2019_2025.csv
+│       ├── era5_land_daily_soil_water_2019_2025.csv
+│       ├── sentinel1_hydroclimate_matchup.csv
 │       ├── sentinel2_raw_scenes.csv
 │       ├── sentinel2_monthly_cloud_profile.csv
 │       ├── sentinel2_yearly_summary.csv
@@ -61,19 +68,25 @@ satellite-earth-observation/
 │       └── sentinel2_distinct_vs_granule_counts.csv
 ├── src/                                 # Modular Python source packages
 │   ├── preprocessing/                   # GEE feasibility and spatial query engines
-│   │   └── audit_data_feasibility.py
+│   │   ├── audit_data_feasibility.py
+│   │   └── extract_landscape_masks.py   # ESA WorldCover 2020 20m pure strata extraction
 │   ├── sentinel1/                       # Sentinel-1 SAR extraction, QA & validation
 │   │   ├── 01_process_sar_collection.py # Full linear-domain extraction engine
 │   │   ├── 02_audit_noise_floor.py      # Multi-temporal noise floor (< -35 dB) audit
+│   │   ├── 03_stratified_timeseries.py  # Stratified backscatter extraction (5 strata)
 │   │   ├── plot_s1_qc.py                # 300 DPI backscatter & climatology visualizer
-│   │   └── validate_s1_timeseries.py    # 6-point scientific validation suite
+│   │   ├── validate_s1_timeseries.py    # 6-point district-level validation suite
+│   │   └── validate_stratified_timeseries.py # 5-point stratified SAR validation suite
+│   ├── hydroclimate/                    # CHIRPS rainfall & ERA5-Land soil moisture
+│   │   └── extract_hydroclimate_timeseries.py # Daily rainfall, soil water & S1 matchup
 │   ├── sentinel2/                       # Sentinel-2 processing, QA, and validation
 │   │   ├── 01_inspect_collection.py     # Collection inspection and metadata parsing
 │   │   ├── 02_cloud_masking.py          # SCL vs. Cloud Score+ masking & compositing
 │   │   └── verify_cloud_masking.py      # Distinct overpasses & spatial disagreement audit
 │   ├── analysis/                        # Time-series analysis, lag modeling & synthesis
 │   └── visualization/                   # Publication-grade geospatial and hydrograph plots
-│       └── plot_study_area.py           # District boundary cartographic visualizer
+│       ├── plot_study_area.py           # District boundary cartographic visualizer
+│       └── plot_stratified_hydroclimate_qc.py # 300 DPI stratified SAR & rainfall visualizer
 ├── .gitignore                           # Strict exclusion of virtualenv, credentials, raw rasters
 ├── LICENSE                              # MIT License
 ├── requirements.txt                     # Pinned reproducible scientific dependencies
@@ -131,12 +144,18 @@ To maintain scientific integrity, this section explicitly delineates completed m
   Identified and resolved a 10 km MGRS tile-overlap counting artifact, separating apparent granule looks (up to 20–22 looks) from physical satellite overpasses (2–10 looks across 12 dates in January 2020), and confirmed 100% spatial completeness at native 20 m sensor resolution.
 * **Sentinel-1 SAR Multi-Temporal Backscatter Extraction (2019–2025):**  
   Processed all 629 dual-pol ($VV, VH$) Sentinel-1 IW scenes across 7 years stratified by orbital track group (`ASCENDING_41`, `ASCENDING_143`, `DESCENDING_77`). Applied linear power domain spatial averaging ($10^{\text{dB}/10}$) to eliminate Jensen's inequality decibel bias ($0.928\text{ dB}$ underestimation demonstrated). Quantified angular viewing geometry decay ($10.9^\circ$ incidence angle difference inducing a $1.78\text{ dB}$ offset in $\sigma^0_{\text{VV}}$ and $1.36\text{ dB}$ in $\sigma^0_{\text{VH}}$ between Tracks 41 and 143). Classified track footprint properties (`MAIN_SWATH` vs. `PARTIAL_EAST`), audited noise floor dynamics ($< -35\text{ dB}$), and produced publication-grade 300 DPI multi-temporal QC diagnostics.
+* **Landscape Zonal Stratification (ESA WorldCover 2020 v100):**  
+  Extracted native 10 m land cover over Nagaon (55.66% Cropland, 33.29% Tree Cover, 1.27% Built-up, 2.87% Water/Wetland, 6.91% Other). Constructed 20 m pure strata masks aligned to Sentinel-1 GRD resolution requiring $\ge 80\%$ pure subpixels per 20 m cell. Retained 87.03% of district area ($2,527.38\text{ km}^2$, 6,318,454 pure cells) while filtering out 12.97% mixed boundary pixels ($376.82\text{ km}^2$). Explicitly documented that Class 40 represents generalized cropland (both wet paddy and non-paddy crops) and constitutes a static single-epoch snapshot (2020) of a dynamic fluvial floodplain.
+* **Stratified SAR Backscatter Time Series (2019–2025):**  
+  Extracted linear power mean backscatter ($\sigma^0_{\mathrm{VV}}$, $\sigma^0_{\mathrm{VH}}$, and cross-polarization ratio) across all 5 pure landscape strata for all 615 usable Sentinel-1 scenes (3,075 stratum observations). Validated mathematical linear consistency against whole-district means (mean absolute difference $0.12\text{ dB}$ for VV, $0.06\text{ dB}$ for VH; maximum difference $< 0.27\text{ dB}$).
+* **Hydroclimatic Time Series & SAR Matchup (2019–2025):**  
+  Extracted 2,574 daily CHIRPS rainfall records (same-day, 3-day, 7-day, 12-day antecedent accumulation) and 2,557 daily ERA5-Land volumetric soil water records (layer 1: $0\text{--}7\text{ cm}$, layer 2: $7\text{--}28\text{ cm}$). Built the 615-row exact hydroclimatic matchup dataset for all usable S1 acquisitions without missing values. Documented that ERA5-Land is a model reanalysis (~9 km resolution, ~30–35 grid cells covering Nagaon's 2,591.55 km² area).
+* **Multi-Temporal Stratified QC Visualization:**  
+  Produced publication-quality diagnostics (`outputs/figures/sentinel1_stratified_hydroclimate_qc.png`, 300 DPI) displaying stratified SAR trajectories per track group alongside daily rainfall.
 
 ### B. In Progress / Planned Components (Not Yet Implemented):
-* **Sentinel-2 Multi-Year Index Time Series:** Full-period (2019–2025) NDVI, NDWI, and MNDWI computation with seasonal median compositing (JJAS) during cloud-occluded monsoon periods.
-* **Hydroclimatic Time Series:** CHIRPS daily rainfall anomaly ($Z$-score / departure) and ERA5-Land multi-depth soil moisture extraction ($0\text{--}7\text{ cm}$, $7\text{--}28\text{ cm}$).
-* **Landscape Zonal Stratification:** Cropland vs. Forest/Wetland mask extraction via ESA WorldCover 10m.
-* **Multi-Sensor Integration & Lag Modeling:** Harmonizing time series into a unified monthly master dataset, evaluating lagged cross-correlations, and analyzing hydroclimatic extremes (2020 and 2022).
+* **Sentinel-2 Multi-Year Index Time Series (Task 2):** Full-period (2019–2025) NDVI, NDWI, and MNDWI computation with seasonal median compositing (JJAS) during cloud-occluded monsoon periods.
+* **Multi-Sensor Integration & Lag Modeling (Task 3):** Harmonizing time series into a unified monthly master dataset, evaluating lagged cross-correlations, and analyzing hydroclimatic extremes (2020 and 2022).
 
 ---
 
