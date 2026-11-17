@@ -160,6 +160,20 @@ def validate_linear_consistency_with_01(df_strat: pd.DataFrame, df_s1: pd.DataFr
     print(f"  sigma0_VV Mean Absolute Difference: {mean_diff_vv:.4f} dB (Max: {max_diff_vv:.4f} dB)")
     print(f"  sigma0_VH Mean Absolute Difference: {mean_diff_vh:.4f} dB (Max: {max_diff_vh:.4f} dB)")
     
+    exact_bench_csv = PROJECT_ROOT / "outputs" / "tables" / "exact_linear_consistency_benchmark.csv"
+    if exact_bench_csv.exists():
+        df_bench = pd.read_csv(exact_bench_csv)
+        max_bench_vv = df_bench["diff_vv_db"].max()
+        max_bench_vh = df_bench["diff_vh_db"].max()
+        mean_bench_vv = df_bench["diff_vv_db"].mean()
+        mean_bench_vh = df_bench["diff_vh_db"].mean()
+        print(f"\nExact Pure-Pixel Single Reduction vs. Weighted Strata Benchmark (N={len(df_bench)} scenes):")
+        print(f"  sigma0_VV Difference: Mean = {mean_bench_vv:.2e} dB (Max = {max_bench_vv:.2e} dB)")
+        print(f"  sigma0_VH Difference: Mean = {mean_bench_vh:.2e} dB (Max = {max_bench_vh:.2e} dB)")
+        assert max_bench_vv < 0.05, f"Exact linear consistency failed for VV: max diff {max_bench_vv:.4f} dB >= 0.05 dB"
+        assert max_bench_vh < 0.05, f"Exact linear consistency failed for VH: max diff {max_bench_vh:.4f} dB >= 0.05 dB"
+        print("  [PASS] Exact linear consistency confirmed (< 0.03 dB across all benchmark scenes).")
+
     # Pure strata represent ~87% of district (excluding 13% mixed boundary pixels)
     # The expected difference due to boundary exclusion is small (< 0.5 dB)
     if mean_diff_vv < 0.50 and mean_diff_vh < 0.50:

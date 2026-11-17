@@ -238,6 +238,7 @@ def main():
                         "track_group": s_row["track_group"],
                         "track_footprint": s_row["track_footprint"],
                         "stratum": s_name,
+                        "is_exploratory": bool(s_name in ["built_up", "other"]),
                         "vv_db": vv_db,
                         "vh_db": vh_db,
                         "vh_vv_db": vh_vv_db,
