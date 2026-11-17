@@ -21,8 +21,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def get_pure_strata(aoi: ee.Geometry):
-    """Reconstructs the 5 pure strata masks on the 20 m S1 grid."""
-    wc = ee.Image("ESA/WorldCover/v100/2020").select("Map").clip(aoi)
+    """Reconstructs the 5 pure strata masks on the 20 m S1 grid matching 03_stratified_timeseries.py exactly."""
+    wc = ee.ImageCollection("ESA/WorldCover/v100").first().select("Map")
 
     classes = {
         "cropland": wc.eq(40),
@@ -35,13 +35,12 @@ def get_pure_strata(aoi: ee.Geometry):
     strata_masks = {}
     combined_pure_mask = ee.Image.constant(0)
 
-    for name, mask_10m in classes.items():
-        purity_20m = (
-            mask_10m.reproject(crs="EPSG:4326", scale=10)
-            .reduceResolution(reducer=ee.Reducer.mean(), maxPixels=64)
-            .reproject(crs="EPSG:4326", scale=20)
-        )
-        pure_mask = purity_20m.gte(0.80)
+    for name, img10m in classes.items():
+        frac = img10m.reduceResolution(
+            reducer=ee.Reducer.mean(),
+            maxPixels=16
+        ).reproject(crs="EPSG:4326", scale=20)
+        pure_mask = frac.gte(0.80)
         strata_masks[name] = pure_mask
         combined_pure_mask = combined_pure_mask.Or(pure_mask)
 
