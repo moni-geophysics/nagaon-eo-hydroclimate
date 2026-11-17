@@ -134,11 +134,11 @@ The live query revealed the exact multi-track coverage geometry over Nagaon:
 > [!IMPORTANT]
 > **CORRECTION NOTE (Task 1.1 SAR Verification):**  
 > The "5 to 7 day revisit" noted above is an **unstratified pooling artifact** resulting from aggregating two distinct orbital passes (Track 41 and Track 143) into a single pass category.  
-> As rigorously proven in Phase 2 / Task 1.1, Tracks 41 and 143 **cannot be merged**:
-> 1. They view Nagaon at fundamentally different local incidence angles ($\theta \approx 42.94^\circ$ vs. $32.00^\circ$), inducing a systematic radiometric offset of $-1.78\text{ dB}$ in $VV$ and $-1.36\text{ dB}$ in $VH$.
-> 2. Track 143 covers only the eastern $\approx 49.2\%$ of the district, whereas Track 41 covers $\approx 82.9\%$.
-> 
-> When evaluated per track—the only scientifically valid method—**every track exhibits a systematic 12-day revisit cadence** (for Track 41, 208 of 213 intervals are 12 days; for Track 143, 208 of 210 intervals are 12 days; for Track 77, 177 of 190 intervals are 12 days). Time series must be analyzed strictly on a per-track basis.
+> In Phase 2 / Task 1.1, the measured offsets between Tracks 41 and 143 show:
+> 1. Local incidence angle differences: $\theta \approx 42.94^\circ \pm 0.03^\circ$ (Track 41) vs. $32.00^\circ \pm 0.01^\circ$ (Track 143), with measured offsets of $-1.78\text{ dB}$ in $\sigma^0_{\text{VV}}$ and $-1.36\text{ dB}$ in $\sigma^0_{\text{VH}}$.
+> 2. Spatial coverage differences: Track 143 covers the eastern $\approx 49.25\%$ (median) of the district (`PARTIAL_EAST`), whereas Track 41 covers $\approx 83.13\%$ (median) (`MAIN_SWATH`).
+> 3. Measured Revisit Cadence: When evaluated per track, every track exhibits a systematic 12-day revisit cadence (for Track 41, 208 of 212 intervals on usable dates are 12 days; for Track 143, 208 of 210 intervals are 12 days; for Track 77, 177 of 190 intervals are 12 days).
+> 4. Adjacent Frame Overlaps: On 2019-07-22 in Track 77, two consecutive frames were acquired: a primary frame covering 71.73% of the district and an adjacent frame covering 16.36%. The dynamic rule ($F_{\text{nominal}} = 89.20\%$, threshold $0.80 \times F_{\text{nominal}} = 71.36\%$) retains the 71.73% frame (`use_for_analysis = True`) as the primary frame meeting nominal coverage criteria, while flagging and excluding the 16.36% sliver (`use_for_analysis = False`).
 
 ---
 

@@ -130,13 +130,13 @@ To maintain scientific integrity, this section explicitly delineates completed m
 * **MGRS Tile-Overlap & Overpass Audit:**  
   Identified and resolved a 10 km MGRS tile-overlap counting artifact, separating apparent granule looks (up to 20–22 looks) from physical satellite overpasses (2–10 looks across 12 dates in January 2020), and confirmed 100% spatial completeness at native 20 m sensor resolution.
 * **Sentinel-1 SAR Multi-Temporal Backscatter Extraction (2019–2025):**  
-  Processed all 629 dual-pol ($VV, VH$) Sentinel-1 IW scenes across 7 years stratified by orbital track group (`ASCENDING_41`, `ASCENDING_143`, `DESCENDING_77`). Applied rigorous linear power domain spatial averaging ($10^{\text{dB}/10}$) to eliminate Jensen's inequality decibel bias ($0.928\text{ dB}$ underestimation demonstrated). Quantified angular viewing geometry decay ($10.9^\circ$ incidence angle difference inducing a $1.78\text{ dB}$ offset in $VV$ and $1.36\text{ dB}$ in $VH$), proving tracks cannot be merged. Reconciled track nominal footprint geometry against anomalous truncated takes, audited noise floor dynamics ($< -35\text{ dB}$), and produced publication-grade 300 DPI multi-temporal QC diagnostics.
+  Processed all 629 dual-pol ($VV, VH$) Sentinel-1 IW scenes across 7 years stratified by orbital track group (`ASCENDING_41`, `ASCENDING_143`, `DESCENDING_77`). Applied linear power domain spatial averaging ($10^{\text{dB}/10}$) to eliminate Jensen's inequality decibel bias ($0.928\text{ dB}$ underestimation demonstrated). Quantified angular viewing geometry decay ($10.9^\circ$ incidence angle difference inducing a $1.78\text{ dB}$ offset in $\sigma^0_{\text{VV}}$ and $1.36\text{ dB}$ in $\sigma^0_{\text{VH}}$ between Tracks 41 and 143). Classified track footprint properties (`MAIN_SWATH` vs. `PARTIAL_EAST`), audited noise floor dynamics ($< -35\text{ dB}$), and produced publication-grade 300 DPI multi-temporal QC diagnostics.
 
 ### B. In Progress / Planned Components (Not Yet Implemented):
 * **Sentinel-2 Multi-Year Index Time Series:** Full-period (2019–2025) NDVI, NDWI, and MNDWI computation with seasonal median compositing (JJAS) during cloud-occluded monsoon periods.
 * **Hydroclimatic Time Series:** CHIRPS daily rainfall anomaly ($Z$-score / departure) and ERA5-Land multi-depth soil moisture extraction ($0\text{--}7\text{ cm}$, $7\text{--}28\text{ cm}$).
 * **Landscape Zonal Stratification:** Cropland vs. Forest/Wetland mask extraction via ESA WorldCover 10m.
-* **Multi-Sensor Integration & Lag Modeling:** Harmonizing time series into a unified monthly master dataset, evaluating lagged cross-correlations, and analyzing extreme flood years (2020 and 2022).
+* **Multi-Sensor Integration & Lag Modeling:** Harmonizing time series into a unified monthly master dataset, evaluating lagged cross-correlations, and analyzing hydroclimatic extremes (2020 and 2022).
 
 ---
 
