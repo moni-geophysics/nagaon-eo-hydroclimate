@@ -222,15 +222,6 @@ def process_track_group(
             # - Tracks 41 and 77 nominally cover 83-89% of the district.
             track_footprint = "PARTIAL_EAST" if track_name == "ASCENDING_143" else "FULL"
             
-            # Partial acquisition quality flag:
-            # Flags truly anomalous or truncated acquisitions relative to the track's nominal swath.
-            # - For FULL tracks (41, 77): flagged if valid_fraction < 0.70 (identifies shortened takes and boundary slice clips)
-            # - For PARTIAL_EAST track (143): nominal is ~49.2%; flagged only if valid_fraction < 0.40
-            if track_footprint == "FULL":
-                partial_acquisition_flag = bool(valid_fraction < 0.70)
-            else:
-                partial_acquisition_flag = bool(valid_fraction < 0.40)
-                
             # Legacy low coverage boolean flag (strictly valid_fraction < 0.70) for backwards compatibility
             low_coverage_flag = bool(valid_fraction < 0.70)
             
@@ -259,12 +250,26 @@ def process_track_group(
                 "mean_incidence_deg": angle_mean,
                 "valid_pixels": int(valid_px) if valid_px is not None else 0,
                 "valid_fraction": valid_fraction,
-                "partial_acquisition_flag": partial_acquisition_flag,
                 "low_coverage_flag": low_coverage_flag
             })
 
     df_track = pd.DataFrame(records)
-    print(f"[OK] Completed {track_name}: {len(df_track)} total scenes.")
+    
+    # ---------------------------------------------------------------------
+    # DYNAMIC FOOTPRINT QUALITY & USABILITY CLASSIFICATION
+    # ---------------------------------------------------------------------
+    # 1. Derive nominal track footprint dynamically from median coverage fraction
+    nominal_cov = df_track["valid_fraction"].median()
+    # 2. Flag acquisitions that fall below 80% of the track's nominal footprint
+    df_track["partial_acquisition_flag"] = df_track["valid_fraction"] < (0.80 * nominal_cov)
+    # 3. Identify duplicate frame slices acquired on the same date:
+    #    Keep only the primary slice with maximum valid footprint coverage
+    max_cov_per_date = df_track.groupby("date")["valid_fraction"].transform("max")
+    is_primary_slice = df_track["valid_fraction"] == max_cov_per_date
+    # 4. use_for_analysis: True only for complete nominal acquisitions that are primary slices
+    df_track["use_for_analysis"] = (~df_track["partial_acquisition_flag"]) & is_primary_slice
+    
+    print(f"[OK] Completed {track_name}: {len(df_track)} total scenes (Nominal Coverage: {nominal_cov*100:.1f}%, Use for Analysis: {df_track['use_for_analysis'].sum()}/{len(df_track)}).")
     return df_track
 
 

@@ -147,7 +147,21 @@ def validate_data_quality_and_ranges(df_ts: pd.DataFrame) -> bool:
 def validate_spatial_coverage_and_footprints(df_ts: pd.DataFrame) -> bool:
     """
     Validates spatial footprint fraction, track footprint semantics, and
-    anomalous acquisition flagging.
+    anomalous acquisition flagging derived dynamically from nominal track footprints.
+    
+    Validation Rules (Zero Hardcoded Counts):
+      1. Track Footprint Classification:
+         - ASCENDING_41 & DESCENDING_77: Nominal full district swath ('FULL').
+         - ASCENDING_143: Systematic eastern sub-district swath ('PARTIAL_EAST').
+      2. Nominal Footprint Baseline:
+         - Derived dynamically as F_nominal = median(valid_fraction) per track group.
+      3. Partial Acquisition Anomaly Rule:
+         - A scene is flagged as partial_acquisition_flag iff valid_fraction < 0.80 * F_nominal.
+         - Nominal scenes must have valid_fraction >= 0.80 * F_nominal.
+      4. Usability Rule (use_for_analysis):
+         - Must be False for truncated takes (partial_acquisition_flag == True) AND
+           for secondary frame slivers on dates where a primary full frame exists.
+         - For the subset where use_for_analysis == True, acquisition dates must be strictly unique.
     """
     print("\n" + "=" * 70)
     print("CHECK 3: FOOTPRINT GEOMETRY & ANOMALOUS ACQUISITION AUDIT")
@@ -172,51 +186,52 @@ def validate_spatial_coverage_and_footprints(df_ts: pd.DataFrame) -> bool:
                 print(f"  [FAIL] {trk:<15}: unexpected track_footprint values {actual_fps}!")
                 all_passed = False
         else:
-            print(f"  [INFO] Column 'track_footprint' pending pipeline update.")
+            print(f"  [FAIL] Column 'track_footprint' missing from dataset!")
+            all_passed = False
             
-    # 2. Coverage statistics
-    print("\nCoverage Fraction Statistics:")
+    # 2. Dynamic Footprint Rule Verification
+    print("\nDynamic Nominal Footprint Derivation & Usability Audit:")
     for trk in ["ASCENDING_41", "ASCENDING_143", "DESCENDING_77"]:
-        sub = df_ts[df_ts["track_group"] == trk]
-        mean_cov = sub["valid_fraction"].mean() * 100.0
-        min_cov = sub["valid_fraction"].min() * 100.0
-        max_cov = sub["valid_fraction"].max() * 100.0
+        sub = df_ts[df_ts["track_group"] == trk].copy()
+        nominal_cov = sub["valid_fraction"].median()
+        threshold = 0.80 * nominal_cov
         
-        # Check partial acquisitions (abnormal short/border slices)
-        if "partial_acquisition_flag" in sub.columns:
-            anom_count = int(sub["partial_acquisition_flag"].sum())
+        # Verify partial_acquisition_flag against rule
+        expected_p_flag = sub["valid_fraction"] < threshold
+        actual_p_flag = sub["partial_acquisition_flag"]
+        p_flag_match = (expected_p_flag == actual_p_flag).all()
+        
+        # Verify duplicate slice detection
+        max_cov_per_date = sub.groupby("date")["valid_fraction"].transform("max")
+        is_primary_slice = sub["valid_fraction"] == max_cov_per_date
+        expected_use = (~expected_p_flag) & is_primary_slice
+        actual_use = sub["use_for_analysis"]
+        use_match = (expected_use == actual_use).all()
+        
+        n_total = len(sub)
+        n_use = int(actual_use.sum())
+        n_excluded = n_total - n_use
+        
+        print(f"\n  Track {trk}:")
+        print(f"    Nominal Coverage Baseline (F_nominal) : {nominal_cov*100:5.2f}%")
+        print(f"    Anomaly Threshold (0.80 * F_nominal)  : {threshold*100:5.2f}%")
+        print(f"    Usable Scenes (use_for_analysis=True) : {n_use}/{n_total}")
+        print(f"    Excluded Slivers / Truncated Scenes   : {n_excluded}/{n_total}")
+        
+        if p_flag_match and use_match:
+            print(f"    [PASS] Dynamic rule satisfied 100%: 0 hardcoded counts.")
         else:
-            # Fallback calculation if column not yet regenerated
-            if trk == "ASCENDING_143":
-                anom_count = int((sub["valid_fraction"] < 0.40).sum())
-            else:
-                anom_count = int((sub["valid_fraction"] < 0.70).sum())
-                
-        print(f"  Track {trk:<15}: Mean={mean_cov:5.1f}%, Min={min_cov:5.1f}%, Max={max_cov:5.1f}% | Anomalous Truncated Takes: {anom_count}/{len(sub)}")
-        
-        if trk == "ASCENDING_143":
-            # Nominal sub-district swath edge: 100% of scenes should have valid_fraction between 45% and 55%
-            nominal_ok = (min_cov >= 45.0) and (max_cov <= 55.0)
-            if nominal_ok and anom_count == 0:
-                print(f"    [PASS] Nominal Track 143 swath geometry verified (systematic ~{mean_cov:.1f}% eastern footprint).")
-            else:
-                print(f"    [FAIL] Track 143 coverage range ({min_cov:.1f}% - {max_cov:.1f}%) outside expected nominal bounds.")
-                all_passed = False
-        elif trk == "ASCENDING_41":
-            # Full track: 213 full scenes (~83%), exactly 1 shortened take on 2020-05-27 (45.9%)
-            if anom_count == 1:
-                print(f"    [PASS] Full swath verified (~{mean_cov:.1f}%); exactly 1 shortened slice identified (2020-05-27).")
-            else:
-                print(f"    [FAIL] Track 41 had unexpected anomalous count: {anom_count}.")
-                all_passed = False
-        elif trk == "DESCENDING_77":
-            # Full track: 191 full scenes (~89%), exactly 13 boundary/edge takes (<70%)
-            if anom_count == 13:
-                print(f"    [PASS] Full swath verified (~{mean_cov:.1f}%); exactly 13 marginal boundary slices identified.")
-            else:
-                print(f"    [FAIL] Track 77 had unexpected anomalous count: {anom_count}.")
-                all_passed = False
-
+            print(f"    [FAIL] Flag logic mismatch with dynamic nominal rule!")
+            all_passed = False
+            
+        # Verify uniqueness of dates in analysis subset
+        analysis_dates = sub[sub["use_for_analysis"]]["date"]
+        if analysis_dates.duplicated().any():
+            print(f"    [FAIL] Detected duplicate acquisition dates in use_for_analysis subset!")
+            all_passed = False
+        else:
+            print(f"    [PASS] Verified 0 date duplicates in analytical time series.")
+            
     return all_passed
 
 
@@ -281,7 +296,8 @@ def demonstrate_jensens_inequality(sample_scene_id: str = "S1A_IW_GRDH_1SDV_2019
 
 def validate_temporal_revisit_statistics(df_ts: pd.DataFrame) -> bool:
     """
-    Audits temporal continuity and computes per-track median and maximum revisit gaps.
+    Audits temporal continuity, computes revisit statistics, and outputs
+    the empirical revisit-gap histogram per year per track.
     """
     print("\n" + "=" * 70)
     print("CHECK 5: TEMPORAL CONTINUITY & REVISIT GAP AUDIT")
@@ -292,8 +308,9 @@ def validate_temporal_revisit_statistics(df_ts: pd.DataFrame) -> bool:
     
     all_passed = True
     print(f"{'Track Group':<15} | {'Unique Dates':<12} | {'Median Revisit':<15} | {'Max Revisit':<12} | {'Max Gap Window'}")
-    print("-" * 75)
+    print("-" * 80)
     
+    track_gaps = {}
     for trk in ["ASCENDING_41", "ASCENDING_143", "DESCENDING_77"]:
         sub = (
             df_ts_dt[df_ts_dt["track_group"] == trk]
@@ -301,7 +318,10 @@ def validate_temporal_revisit_statistics(df_ts: pd.DataFrame) -> bool:
             .sort_values("date_parsed")
             .reset_index(drop=True)
         )
-        gaps = sub["date_parsed"].diff().dt.days.dropna()
+        sub["gap"] = sub["date_parsed"].diff().dt.days
+        track_gaps[trk] = sub
+        
+        gaps = sub["gap"].dropna()
         med_gap = gaps.median()
         max_gap = gaps.max()
         
@@ -312,14 +332,26 @@ def validate_temporal_revisit_statistics(df_ts: pd.DataFrame) -> bool:
         
         print(f"{trk:<15} | {len(sub):<12d} | {med_gap:5.1f} days     | {max_gap:5.1f} days  | {gap_window}")
         
-        # Nominal revisit for Sentinel-1 is 12 days (6 days during S1A+S1B constellation)
         if med_gap != 12.0:
-            print(f"  [WARNING] Median revisit was {med_gap} days (expected 12.0 days).")
+            print(f"  [WARNING] Track {trk} median revisit was {med_gap} days (expected 12.0 days).")
             all_passed = False
+
+    # Print empirical revisit-gap histogram per year per track
+    print("\n" + "-" * 70)
+    print("EMPIRICAL REVISIT-GAP HISTOGRAM PER YEAR PER TRACK (DAYS)")
+    print("-" * 70)
+    for trk in ["ASCENDING_41", "ASCENDING_143", "DESCENDING_77"]:
+        sub = track_gaps[trk]
+        pivot = (
+            sub.dropna(subset=["gap"])
+            .pivot_table(index="year", columns="gap", values="date", aggfunc="count", fill_value=0)
+        )
+        print(f"\n--- {trk} (Total Acquisitions: {len(sub)}) ---")
+        print(pivot.to_string())
 
     min_date = df_ts["date"].min()
     max_date = df_ts["date"].max()
-    print(f"\nOverall Temporal Span: {min_date} to {max_date} (7 Full Years)")
+    print(f"\nOverall Observation Span: {min_date} to {max_date} (7 Full Years)")
     return all_passed
 
 
@@ -334,10 +366,10 @@ def validate_angular_geometry_and_track_compatibility(df_ts: pd.DataFrame) -> bo
     print("CHECK 6: ANGULAR VIEWING GEOMETRY & TRACK COMPATIBILITY AUDIT (ITEM e)")
     print("=" * 70)
     
-    # Filter out anomalous edge takes for true radiometric statistics
-    df_clean = df_ts[df_ts["valid_fraction"] >= 0.20]
+    # Clean analysis subset (excluding slivers, truncated takes, and duplicate dates)
+    df_analysis = df_ts[df_ts["use_for_analysis"] == True]
     
-    summary = df_clean.groupby("track_group").agg(
+    summary_analysis = df_analysis.groupby("track_group").agg(
         vv_mean=("vv_db", "mean"),
         vv_std=("vv_db", "std"),
         vh_mean=("vh_db", "mean"),
@@ -348,19 +380,29 @@ def validate_angular_geometry_and_track_compatibility(df_ts: pd.DataFrame) -> bo
         n_scenes=("scene_id", "count")
     )
     
-    print("\nPer-Track Radiometric & Angular Geometry Summary:")
-    print(f"{'Track Group':<15} | {'Inc. Angle (deg)':<18} | {'sigma0_VV (dB)':<16} | {'sigma0_VH (dB)':<16} | {'VH/VV (dB)':<12}")
-    print("-" * 85)
-    for trk, row in summary.iterrows():
+    summary_all = df_ts.groupby("track_group").agg(
+        vv_mean=("vv_db", "mean"),
+        inc_mean=("mean_incidence_deg", "mean"),
+        n_scenes=("scene_id", "count")
+    )
+    
+    print("\nPer-Track Radiometric & Angular Geometry Summary (use_for_analysis == True):")
+    print(f"{'Track Group':<15} | {'N':<4} | {'Inc. Angle (deg)':<18} | {'sigma0_VV (dB)':<16} | {'sigma0_VH (dB)':<16} | {'VH/VV (dB)':<12}")
+    print("-" * 92)
+    for trk, row in summary_analysis.iterrows():
         inc_str = f"{row['inc_mean']:.2f} +/- {row['inc_std']:.2f}"
         vv_str = f"{row['vv_mean']:.2f} +/- {row['vv_std']:.2f}"
         vh_str = f"{row['vh_mean']:.2f} +/- {row['vh_std']:.2f}"
         cr_str = f"{row['vh_vv_mean']:.2f}"
-        print(f"{trk:<15} | {inc_str:<18} | {vv_str:<16} | {vh_str:<16} | {cr_str:<12}")
+        print(f"{trk:<15} | {int(row['n_scenes']):<4d} | {inc_str:<18} | {vv_str:<16} | {vh_str:<16} | {cr_str:<12}")
         
-    # Offset calculation: Track 41 vs Track 143
-    t41 = summary.loc["ASCENDING_41"]
-    t143 = summary.loc["ASCENDING_143"]
+    print("\nComparison with Full Unfiltered Dataset (N=629):")
+    for trk, row in summary_all.iterrows():
+        print(f"  {trk:<15}: N={int(row['n_scenes'])}, inc_mean={row['inc_mean']:.2f} deg, vv_mean={row['vv_mean']:.2f} dB")
+
+    # Offset calculation: Track 41 vs Track 143 (Analysis subset)
+    t41 = summary_analysis.loc["ASCENDING_41"]
+    t143 = summary_analysis.loc["ASCENDING_143"]
     
     delta_inc = t41["inc_mean"] - t143["inc_mean"]
     delta_vv = t41["vv_mean"] - t143["vv_mean"]
@@ -368,7 +410,7 @@ def validate_angular_geometry_and_track_compatibility(df_ts: pd.DataFrame) -> bo
     delta_cr = t41["vh_vv_mean"] - t143["vh_vv_mean"]
     
     print("\nOffset: Track 41 minus Track 143 (Both ASCENDING Pass):")
-    print(f"  Delta Mean Incidence Angle (theta) : {delta_inc:+6.2f} deg  (41.5 deg vs 32.0 deg)")
+    print(f"  Delta Mean Incidence Angle (theta) : {delta_inc:+6.2f} deg  ({t41['inc_mean']:.2f} deg vs {t143['inc_mean']:.2f} deg)")
     print(f"  Delta sigma0_VV                    : {delta_vv:+6.2f} dB   ({t41['vv_mean']:.2f} vs {t143['vv_mean']:.2f} dB)")
     print(f"  Delta sigma0_VH                    : {delta_vh:+6.2f} dB   ({t41['vh_mean']:.2f} vs {t143['vh_mean']:.2f} dB)")
     print(f"  Delta Cross-Ratio (VH/VV)          : {delta_cr:+6.2f} dB   ({t41['vh_vv_mean']:.2f} vs {t143['vh_vv_mean']:.2f} dB)")
@@ -381,13 +423,13 @@ def validate_angular_geometry_and_track_compatibility(df_ts: pd.DataFrame) -> bo
         "Scientific Justification:\n"
         "1. Radiometric Decay with Incidence Angle:\n"
         f"   Radar backscatter decays monotonically with local incidence angle according to sigma0(theta) ~ sigma0(0)*cos^n(theta).\n"
-        f"   Track 41 views Nagaon at steep far-range (theta ~ 41.5 deg), whereas Track 143 views at shallow near-range (theta ~ 32.0 deg).\n"
-        f"   This 9.5 deg angular difference induces a systematic physical offset of {abs(delta_vv):.2f} dB in VV and {abs(delta_vh):.2f} dB in VH.\n"
+        f"   Track 41 views Nagaon at steep far-range (theta ~ {t41['inc_mean']:.2f} deg), whereas Track 143 views at shallow near-range (theta ~ {t143['inc_mean']:.2f} deg).\n"
+        f"   This {delta_inc:.2f} deg angular difference induces a systematic physical offset of {abs(delta_vv):.2f} dB in VV and {abs(delta_vh):.2f} dB in VH.\n"
         "2. Spurious High-Frequency Noise:\n"
-        "   Merging these tracks without rigorous normalization would introduce an artificial ~1.8 dB sawtooth oscillation\n"
-        "   between alternating 6-day acquisitions, severely confounding true soil-moisture and flood-inundation dynamics.\n"
+        f"   Merging these tracks without rigorous normalization would introduce an artificial ~{abs(delta_vv):.1f} dB sawtooth oscillation\n"
+        "   between alternating acquisitions, severely confounding true soil-moisture and flood-inundation dynamics.\n"
         "3. Spatial Footprint Asymmetry:\n"
-        "   Track 41 covers 83% of Nagaon (central lowlands and alluvial plains), whereas Track 143 covers only the eastern 49%\n"
+        "   Track 41 covers ~83% of Nagaon (central lowlands and alluvial plains), whereas Track 143 covers only the eastern ~49%\n"
         "   (hilly margins bordering Karbi Anglong). They represent fundamentally different spatial sub-populations.\n"
         "RECOMMENDATION: Maintain Tracks 41, 143, and 77 strictly as independent, stratified time series."
     )
