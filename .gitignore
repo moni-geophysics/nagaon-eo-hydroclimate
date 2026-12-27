@@ -47,6 +47,7 @@ client_secret*.json
 
 # Raw and temporary data directories
 data/raw/
+data/processed/s2_checkpoints/
 outputs/temp/
 
 # IDE, OS, and system caches
